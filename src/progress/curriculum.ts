@@ -150,6 +150,17 @@ export function unitDone(unitId: string, bestStars: (id: string) => number): boo
 }
 
 /**
+ * The stars the unlock rules see: a lesson the placement test opened (Yerleştirme sınavı) counts as
+ * passed with one star. Only for opening lessons: stars, badges and finished units stay earned by playing.
+ */
+export function openStars(
+  bestStars: (id: string) => number,
+  placed: Record<string, number> | undefined,
+): (id: string) => number {
+  return (id) => Math.max(bestStars(id), placed?.[id] ? 1 : 0)
+}
+
+/**
  * The first lesson of a unit opens when the unit it requires is done (or when
  * the learner already has stars in the unit, so earlier progress stays open);
  * each next lesson opens once the one before it has a star. A lesson added in

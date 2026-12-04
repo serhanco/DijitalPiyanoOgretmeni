@@ -12,6 +12,8 @@ export const SPEED_BONUS_MS = 1500
 export const DEFAULT_DAILY_GOAL = 30
 export const HEARTS_PER_LESSON = 5
 export const XP_BOSS_BONUS = 30
+/** Yerleştirme sınavı, once it is finished. */
+export const XP_PLACEMENT = 20
 /** Altın balon / altın müşteri played right on the first try. */
 export const XP_GOLDEN = 5
 
@@ -53,6 +55,8 @@ export interface LessonOutcome {
   salon?: { score: number; combo: number }
   /** Altın balonlar / müşteriler played right on the first try. */
   golden?: number
+  /** Yerleştirme sınavı: a fixed reward instead of XP per answer (a long test must not tip the league). */
+  placement?: boolean
 }
 
 export interface XpLine {
@@ -61,6 +65,7 @@ export interface XpLine {
 }
 
 export function xpFor(outcome: LessonOutcome): XpLine[] {
+  if (outcome.placement) return [{ label: 'Yerleştirme sınavı', xp: XP_PLACEMENT }]
   const label = outcome.rhythm
     ? 'Vuruşunda çalınan notalar'
     : outcome.chords

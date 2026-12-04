@@ -392,6 +392,19 @@ export const DRAWINGS: Record<IconName, ReactNode> = {
       <circle cx={38} cy={6} r={2.2} fill={WOOD_LIGHT} {...line} strokeWidth={1.4} />
     </g>
   ),
+  // Yerleştirme sınavı: three steps, a jump arrow over them and a flag on the top step.
+  placement: (
+    <g>
+      <path d="M4 42 v-9 h12 v-9 h12 v-9 h14 v27 z" fill={TEAL} {...line} />
+      <path d="M4 42 h38" {...line} />
+      <path d="M8 28 q10 -20 22 -16" fill="none" {...line} strokeWidth={2.4} strokeDasharray="3 3.5" />
+      <path d="M27 9 l4 3 l-4.5 2.5" fill="none" {...line} strokeWidth={2.2} />
+      <path d="M36 15 V3" {...line} strokeWidth={2.4} />
+      <path d="M36 3 l9 3.5 l-9 3.5 z" fill={YELLOW} {...line} strokeWidth={1.6} />
+      <Eye x={12} y={37} r={2.4} />
+      <Eye x={19} y={37} r={2.4} />
+    </g>
+  ),
   // A lesson still closed.
   lock: (
     <g>

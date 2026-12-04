@@ -4661,3 +4661,80 @@ button.chip:not(.streak):not(.xp) {
 .salon-duels {
   margin-top: 10px;
 }
+
+/* Phase 18a: Yerleştirme sınavı */
+.medal.placed {
+  background: #2bc4a8;
+  font-size: 0.95rem;
+}
+.fold-dot.placed {
+  background: #2bc4a8;
+}
+.path-step[data-placed] .node {
+  opacity: 0.82;
+}
+.unit-placement {
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.85rem;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  color: #1f2a37;
+  background: #fff;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.18);
+  cursor: pointer;
+}
+.boss-plan li[data-left-out] {
+  opacity: 0.5;
+}
+.placement-optional {
+  margin-left: 6px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.placement-sections {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.placement-sections li {
+  display: grid;
+  grid-template-columns: 7.5em 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+}
+.placement-verdict {
+  font-weight: 800;
+  font-size: 0.8rem;
+  text-align: center;
+  border-radius: 999px;
+  padding: 2px 6px;
+  background: var(--border);
+}
+.placement-sections [data-verdict='known'] .placement-verdict {
+  background: var(--primary);
+  color: #fff;
+}
+.placement-sections [data-verdict='partial'] .placement-verdict {
+  background: #2bc4a8;
+  color: #fff;
+}
+.placement-sections [data-verdict='start'] .placement-verdict {
+  background: var(--warn);
+  color: #1f2a37;
+}
+@media (max-width: 480px) {
+  .placement-sections li {
+    grid-template-columns: 6.5em 1fr;
+  }
+  .placement-sections li > :last-child {
+    display: none;
+  }
+}
+.placement .boss-arena > .btn-secondary {
+  margin-top: 4px;
+}

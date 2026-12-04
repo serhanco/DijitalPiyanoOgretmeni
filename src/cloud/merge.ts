@@ -29,6 +29,8 @@ export interface ProfileData {
   salon: Record<string, SalonRecord>
   ghosts: Record<string, Ghost>
   costume: string | null
+  /** Yerleştirme sınavı: lessons it opened (missing in profiles saved before phase 18). */
+  placed?: Record<string, number>
   [other: string]: unknown
 }
 
@@ -155,6 +157,7 @@ export function mergeProfiles(
     })),
     ghosts: joinRecords(local.ghosts, remote.ghosts, (x, y) => (y.score > x.score ? y : x)),
     costume: local.costume ?? remote.costume,
+    placed: joinRecords(local.placed ?? {}, remote.placed ?? {}, (x, y) => Math.min(x, y)),
   }
 }
 

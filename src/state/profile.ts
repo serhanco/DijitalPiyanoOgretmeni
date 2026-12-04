@@ -19,7 +19,15 @@ import {
   xpFor,
   type XpLine,
 } from '../progress/gamification'
-import { BOSS_LESSON_IDS, KEY_UNITS, questEligible, REVIEW_LESSON_ID, unitDone } from '../progress/curriculum'
+import {
+  BOSS_LESSON_IDS,
+  KEY_UNITS,
+  openStars,
+  questEligible,
+  REVIEW_LESSON_ID,
+  unitDone,
+} from '../progress/curriculum'
+import { PLACEMENT_LESSON_ID } from '../progress/placement'
 import { nextPace, PACE_KINDS } from '../progress/adaptive'
 import { MIX_LESSON_ID, MIX_XP } from '../progress/mix'
 import { isSalonId, nextRecord, type SalonRecord } from '../games/salon/salon'
@@ -70,7 +78,7 @@ export interface Reward {
 }
 
 /** Lessons that change every time keep no stars. */
-const UNSCORED = [REVIEW_LESSON_ID, MIX_LESSON_ID]
+const UNSCORED = [REVIEW_LESSON_ID, MIX_LESSON_ID, PLACEMENT_LESSON_ID]
 
 interface ProfileState {
   totalXp: number
@@ -97,6 +105,10 @@ interface ProfileState {
   costume: CostumeId | null
   /** Arkadaşlar: the week whose shared quest chest and league medal were given. */
   social: { pairWeek: string | null; medalWeek: string | null }
+  /** Yerleştirme sınavı: the lessons it opened (lesson id → when), passed for the unlock rules but without stars. */
+  placed: Record<string, number>
+  /** Opens lessons after a placement test; lessons opened before keep their date. */
+  place: (lessonIds: string[], now?: Date) => void
   /**
    * A friends reward (the shared quest's chest, last week's league medal), once per week: adds the XP to the
    * total and today's XP and gives the badge. False when it was given already.
@@ -151,7 +163,13 @@ export const useProfile = create<ProfileState>()(
       ghosts: {},
       costume: null,
       social: { pairWeek: null, medalWeek: null },
+      placed: {},
 
+      place(lessonIds, now = new Date()) {
+        const placed = { ...get().placed }
+        for (const id of lessonIds) placed[id] ??= now.getTime()
+        set({ placed })
+      },
       socialReward(kind, week, xp, badge, now = new Date()) {
         const s = get()
         const field = kind === 'pair' ? 'pairWeek' : 'medalWeek'
@@ -183,7 +201,7 @@ export const useProfile = create<ProfileState>()(
           return
         }
         const s = get()
-        const eligible = questEligible((id) => s.lessons[id]?.bestStars ?? 0)
+        const eligible = questEligible(openStars((id) => s.lessons[id]?.bestStars ?? 0, s.placed))
         const quests = dailyFor(s.quests, dayKey(now), eligible)
         const weekly = weeklyFor(s.weekly, weekKey(now), eligible)
         if (quests !== s.quests || weekly !== s.weekly) set({ quests, weekly })
@@ -216,7 +234,7 @@ export const useProfile = create<ProfileState>()(
         const lessonsCompleted = s.lessonsCompleted + (outcome.failed ? 0 : 1)
 
         // Quests are picked for what was open before this lesson.
-        const eligible = questEligible((id) => s.lessons[id]?.bestStars ?? 0)
+        const eligible = questEligible(openStars((id) => s.lessons[id]?.bestStars ?? 0, s.placed))
         const q = advanceQuests(dailyFor(s.quests, today, eligible), weeklyFor(s.weekly, weekKey(now), eligible), {
           outcome,
           kind: outcome.kind ?? 'drill',
@@ -334,6 +352,7 @@ export const useProfile = create<ProfileState>()(
         setCostume: _k,
         socialReward: _r,
         giveBadge: _g,
+        place: _p,
         ...data
       }) => data,
     },

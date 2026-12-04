@@ -30,6 +30,7 @@ const KIND_NAME: Record<LessonKind, string> = {
   chirp: 'Oyun: Kayıp Kuş Sesi',
   frog: 'Oyun: Kurbağa Atlayışı',
   duet: 'Oyun: Çift Kişilik Davul',
+  placement: 'Yerleştirme sınavı',
 }
 
 interface Props {

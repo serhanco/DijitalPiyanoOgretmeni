@@ -18,6 +18,7 @@ import type { EarSummary } from '../ear/session'
 import type { MemorySummary } from '../memory/engine'
 import type { ScaleSummary } from '../scales/steps'
 import type { BossSummary } from '../boss/report'
+import type { PlacementSummary } from '../../progress/placement'
 import type { SongSummary } from '../songs/report'
 import type { CardResult } from '../../progress/srs'
 import type { MixSummary } from '../../progress/mix'
@@ -96,6 +97,8 @@ export interface SessionSummary {
   duet?: DuetSummary
   /** İpucu parıltısı: the notes found after their key glowed (not counted as first-try answers). */
   hinted?: { count: number; notes: number[] }
+  /** Yerleştirme sınavı: each section's verdict and the lessons opened. */
+  placement?: PlacementSummary
 }
 
 export interface ArcadeStats {

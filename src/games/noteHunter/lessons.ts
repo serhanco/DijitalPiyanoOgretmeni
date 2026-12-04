@@ -57,6 +57,7 @@ export type LessonKind =
   | 'chirp'
   | 'frog'
   | 'duet'
+  | 'placement'
 
 /** Kinds played against a metronome. */
 export const BEAT_KINDS: LessonKind[] = ['rhythm', 'dino', 'drum', 'ladder', 'surf']
@@ -84,6 +85,7 @@ export const PATTERN_KINDS: LessonKind[] = [
   'chirp',
   'frog',
   'duet',
+  'placement',
 ]
 
 /** Chord kinds: judged per chord, reported with the chord card. */
