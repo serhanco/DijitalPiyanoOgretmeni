@@ -32,6 +32,7 @@ import { scheduleReminders } from './notify/reminder'
 
 // The note-reading drill is the most played screen: load it right after the map.
 const loadGame = () => import('./screens/NoteHunterScreen')
+const SightScreen = lazy(() => import('./screens/SightScreen').then((m) => ({ default: m.SightScreen })))
 const EtudeScreen = lazy(() => import('./screens/EtudeScreen').then((m) => ({ default: m.EtudeScreen })))
 const FriendsScreen = lazy(() => import('./screens/FriendsScreen').then((m) => ({ default: m.FriendsScreen })))
 const SalonScreen = lazy(() => import('./screens/SalonScreen').then((m) => ({ default: m.SalonScreen })))
@@ -50,6 +51,7 @@ type Screen =
   | { name: 'salon'; last?: string }
   | { name: 'friends' }
   | { name: 'etudes'; last?: string }
+  | { name: 'sight'; last?: string }
   | { name: 'play'; lesson: NoteLesson; run: number }
   | {
       name: 'results'
@@ -141,6 +143,14 @@ export default function App() {
       ...(summary.arcade?.golden?.caught && { golden: summary.arcade.golden.caught }),
       ...(summary.ghost && { ghost: summary.ghost }),
       ...(summary.placement && { placement: true }),
+      ...(summary.touch && {
+        touch: {
+          measured: summary.touch.measured,
+          topics: Object.fromEntries(summary.perCategory.map((c) => [c.id, c.accuracy])),
+          calm: summary.touch.calm,
+        },
+      }),
+      ...(lesson.sight && { sight: lesson.sight }),
     }
     // "Dersi bitir" in test mode shows the results but keeps them out of the progress.
     const trial = consumeFinishRequest()
@@ -197,11 +207,15 @@ export default function App() {
             name: 'home',
             focus: startLesson((id) => useProfile.getState().lessons[id]?.bestStars ?? 0, useProfile.getState().placed),
           }
-        : isSalonId(lesson.id)
-          ? { name: 'salon', last: lesson.id }
-          : isEtudeId(lesson.id)
-            ? { name: 'etudes', last: lesson.id }
-            : { name: 'home', focus: mapNodeOf(lesson) },
+        : lesson.sight
+          ? lesson.sight.daily
+            ? { name: 'home', focus: 'sight' }
+            : { name: 'sight', last: lesson.id }
+          : isSalonId(lesson.id)
+            ? { name: 'salon', last: lesson.id }
+            : isEtudeId(lesson.id)
+              ? { name: 'etudes', last: lesson.id }
+              : { name: 'home', focus: mapNodeOf(lesson) },
     )
 
   const place: Place =
@@ -225,9 +239,11 @@ export default function App() {
                       ? 'Oyun Salonu'
                       : screen.name === 'etudes'
                         ? 'Etüt Kitaplığı'
-                        : screen.name === 'friends'
-                          ? 'Arkadaşlar'
-                          : 'Harita',
+                        : screen.name === 'sight'
+                          ? 'Deşifre'
+                          : screen.name === 'friends'
+                            ? 'Arkadaşlar'
+                            : 'Harita',
           }
 
   return (
@@ -247,6 +263,7 @@ export default function App() {
               onSetup={() => setScreen({ name: 'setup' })}
               onSalon={() => setScreen({ name: 'salon' })}
               onEtudes={() => setScreen({ name: 'etudes' })}
+              onSight={() => setScreen({ name: 'sight' })}
               onFriends={() => setScreen({ name: 'friends' })}
               onPlacement={() => start(placementLesson())}
               focus={screen.focus}
@@ -266,6 +283,11 @@ export default function App() {
           {screen.name === 'etudes' && (
             <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
               <EtudeScreen onStart={start} onBack={home} last={screen.last} />
+            </Suspense>
+          )}
+          {screen.name === 'sight' && (
+            <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
+              <SightScreen onStart={start} onBack={home} last={screen.last} />
             </Suspense>
           )}
           {screen.name === 'calibrate' && (

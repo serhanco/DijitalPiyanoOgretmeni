@@ -3,6 +3,7 @@
 // cards are the union of both, stars and records keep the best, badges both.
 // Pure.
 
+import type { SightProgress } from '../games/sight/lessons'
 import type { Backup } from '../testing/backup'
 import type { NoteStatRow } from '../progress/db'
 import type { Card } from '../progress/srs'
@@ -31,6 +32,7 @@ export interface ProfileData {
   costume: string | null
   /** Yerleştirme sınavı: lessons it opened (missing in profiles saved before phase 18). */
   placed?: Record<string, number>
+  sight?: SightProgress
   [other: string]: unknown
 }
 
@@ -158,7 +160,15 @@ export function mergeProfiles(
     ghosts: joinRecords(local.ghosts, remote.ghosts, (x, y) => (y.score > x.score ? y : x)),
     costume: local.costume ?? remote.costume,
     placed: joinRecords(local.placed ?? {}, remote.placed ?? {}, (x, y) => Math.min(x, y)),
+    ...((local.sight || remote.sight) && { sight: laterSight(local.sight, remote.sight) }),
   }
+}
+
+/** Günün Deşifresi: the device that played it last decides the level; the days count the most either saw. */
+function laterSight(a: SightProgress | undefined, b: SightProgress | undefined): SightProgress {
+  if (!a || !b) return (a ?? b)!
+  const later = (a.day ?? '') >= (b.day ?? '') ? a : b
+  return { ...later, days: Math.max(a.days, b.days) }
 }
 
 /** The profile store's JSON (as zustand persisted it) → its data and version. */

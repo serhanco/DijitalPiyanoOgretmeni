@@ -51,6 +51,10 @@ export type Illustration =
   | { kind: 'waterfall'; low: number; high: number; notes: string; left?: string }
   /** A few bars of an étude's score (`bars` from 0, inclusive). */
   | { kind: 'score'; piece: string; bars: [number, number] }
+  /** Dokunuş: the signs of dynamics, articulation and pedal, each with a caption. */
+  | { kind: 'touch'; signs: TouchSign[] }
+
+export type TouchSign = 'p' | 'mp' | 'mf' | 'f' | 'cresc' | 'dim' | 'staccato' | 'legato' | 'ped' | 'pedchange'
 
 export interface TheoryCard {
   title: string

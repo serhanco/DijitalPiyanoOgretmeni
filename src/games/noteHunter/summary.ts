@@ -1,5 +1,6 @@
 // Turns a finished session into the report shown on the results screen.
 
+import type { TouchSummary } from '../touch/report'
 import type { Ghost } from '../../progress/ghost'
 import {
   type Clef,
@@ -99,6 +100,10 @@ export interface SessionSummary {
   hinted?: { count: number; notes: number[] }
   /** Yerleştirme sınavı: each section's verdict and the lessons opened. */
   placement?: PlacementSummary
+  /** Dokunuş: the strength of each stroke against its mark and the touch tips. */
+  touch?: TouchSummary
+  /** Günün Deşifresi: notes kept going (not missed) and the longest clean run. */
+  sight?: { level: number; total: number; kept: number; flow: number; longestRun: number }
 }
 
 export interface ArcadeStats {

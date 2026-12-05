@@ -57,6 +57,10 @@ export interface LessonOutcome {
   golden?: number
   /** Yerleştirme sınavı: a fixed reward instead of XP per answer (a long test must not tip the league). */
   placement?: boolean
+  /** Dokunuş: how each touch topic went (topic id → accuracy), whether it was measured, and a dragon never woken. */
+  touch?: { measured: boolean; topics: Record<string, number>; calm?: boolean }
+  /** Günün Deşifresi: the level, and whether it was today's piece. */
+  sight?: { level: number; daily: boolean }
 }
 
 export interface XpLine {
@@ -160,6 +164,8 @@ export interface BadgeContext {
   keyUnitsDone?: string[]
   /** Etüt Kitaplığı levels with every lesson starred, this lesson included. */
   etudeLevelsDone?: number[]
+  /** Days the Günün Deşifresi was played, this lesson included. */
+  sightDays?: number
 }
 
 /** The key units with sharps and with flats, as unit ids. */
@@ -426,6 +432,36 @@ export const BADGES: Badge[] = [
     description: 'Bir haftalık meydan okumayı tamamla',
     icon: '🏵️',
     earned: (c) => !!c.weeklyDone,
+  },
+  // Dokunuş and deşifre (phase 18)
+  {
+    id: 'whisper',
+    title: 'Fısıltı Ustası',
+    description: 'Uyuyan Ejderha’yı hiç uyandırmadan hazinenin hepsini al (piyanoyla)',
+    icon: '🐉',
+    earned: (c) =>
+      !c.outcome.failed && !!c.outcome.touch?.measured && !!c.outcome.touch.calm && c.outcome.accuracy >= 0.9,
+  },
+  {
+    id: 'pedal-master',
+    title: 'Pedal Ustası',
+    description: 'Bağlı pedalı bir derste %90 doğru değiştir',
+    icon: '🦶',
+    earned: (c) => !c.outcome.failed && (c.outcome.touch?.topics['pedal-legato'] ?? 0) >= 0.9,
+  },
+  {
+    id: 'staccato',
+    title: 'Kesik Kesik',
+    description: 'Staccato notaları bir derste %90 doğru çal',
+    icon: '🦘',
+    earned: (c) => !c.outcome.failed && (c.outcome.touch?.topics.staccato ?? 0) >= 0.9,
+  },
+  {
+    id: 'brave-reader',
+    title: 'Gözü Pek Okuyucu',
+    description: 'Günün Deşifresi’ni yedi ayrı gün çal',
+    icon: '👀',
+    earned: (c) => (c.sightDays ?? 0) >= 7,
   },
   // Arkadaşlar (phase 17): given outside lessons (profile.socialReward / giveBadge).
   {

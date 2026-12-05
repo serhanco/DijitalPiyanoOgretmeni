@@ -13,6 +13,8 @@ import type { MemorySpec } from '../memory/engine'
 import type { ScalePart } from '../scales/steps'
 import type { SongSpec } from '../songs/song'
 import type { TheorySpec } from '../theory/quiz'
+import type { Dynamic } from '../touch/dynamics'
+import type { TouchSpec } from '../touch/lessons'
 import { withKeyboards } from './keyboard'
 import {
   ALOUETTE,
@@ -58,6 +60,8 @@ export type LessonKind =
   | 'frog'
   | 'duet'
   | 'placement'
+  | 'touch'
+  | 'dragon'
 
 /** Kinds played against a metronome. */
 export const BEAT_KINDS: LessonKind[] = ['rhythm', 'dino', 'drum', 'ladder', 'surf']
@@ -86,6 +90,8 @@ export const PATTERN_KINDS: LessonKind[] = [
   'frog',
   'duet',
   'placement',
+  'touch',
+  'dragon',
 ]
 
 /** Chord kinds: judged per chord, reported with the chord card. */
@@ -164,6 +170,17 @@ export interface NoteLesson {
   tuneShift?: number
   /** Oyun Salonu: the game and skill picked; endless games run until the hearts are gone. */
   salon?: { game: LessonKind; skill: string; endless: boolean }
+  /** Dokunuş: passages played for their touch (dynamics, legato, staccato, pedal). */
+  touch?: TouchSpec
+  /** Uyuyan Ejderha: the dynamics the treasures ask for (`notes` and `length` give the rest). */
+  dragon?: { marks: Dynamic[] }
+  /**
+   * Needs a real keyboard: the strength of each stroke ('velocity') or the sustain pedal ('pedal').
+   * Marked "🎹 Piyanoyla" on the map; skipping it never locks the lessons after it.
+   */
+  piano?: 'velocity' | 'pedal'
+  /** Günün Deşifresi: the level, and whether it is today's piece (its level moves) or a practice one. */
+  sight?: { level: number; daily: boolean }
 }
 
 export interface Melody {

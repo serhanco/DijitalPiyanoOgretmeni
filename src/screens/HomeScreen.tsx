@@ -7,6 +7,7 @@ import { HomeShortcuts } from '../components/HomeShortcuts'
 import { MidiPanel } from '../components/MidiPanel'
 import { QuestBoard } from '../components/QuestBoard'
 import { EtudeCard } from '../components/EtudeCard'
+import { SightCard } from '../components/SightCard'
 import { FriendsCard } from '../components/FriendsCard'
 import { clearToast, useAccount } from '../cloud/account'
 import { LessonPeek } from '../components/LessonPeek'
@@ -34,6 +35,7 @@ import {
 import { noteScores } from '../progress/history'
 import { useProfile } from '../state/profile'
 import { useSettings } from '../state/settings'
+import { useMidi } from '../midi/midiStore'
 import { Icon } from '../components/icons/Icon'
 
 interface Props {
@@ -43,6 +45,7 @@ interface Props {
   onSetup: () => void
   onSalon: () => void
   onEtudes: () => void
+  onSight: () => void
   onFriends: () => void
   /** Starts the placement test (the Başlangıç banner's "Biraz biliyorum"). */
   onPlacement: () => void
@@ -122,6 +125,7 @@ export function HomeScreen({
   onSetup,
   onSalon,
   onEtudes,
+  onSight,
   onFriends,
   onPlacement,
   focus,
@@ -129,6 +133,7 @@ export function HomeScreen({
   const lessons = useProfile((s) => s.lessons)
   const placedAt = useProfile((s) => s.placed)
   const testMode = useSettings((s) => s.testMode)
+  const midiConnected = useMidi((s) => s.devices.length > 0)
   const bestStars = (id: string) => lessons[id]?.bestStars ?? 0
   // Lessons the placement test opened count as passed for the unlock rules, without stars.
   const placed = (id: string) => !!placedAt[id]
@@ -169,8 +174,14 @@ export function HomeScreen({
 
   // The first unlocked lesson without stars is where the learner is.
   // Bosses are a side challenge: they wave their own bubble.
+  // Without a MIDI keyboard the lessons that need a real piano are stepped over.
   const current = UNITS.flatMap((u) => u.lessons).find(
-    (l) => l.kind !== 'boss' && unlockedLesson(l.id) && bestStars(l.id) === 0 && !placed(l.id),
+    (l) =>
+      l.kind !== 'boss' &&
+      unlockedLesson(l.id) &&
+      bestStars(l.id) === 0 &&
+      !placed(l.id) &&
+      !(l.piano && !midiConnected),
   )
 
   // A finished unit (boss included) folds into its banner; test mode and a lesson just left keep it open.
@@ -265,6 +276,7 @@ export function HomeScreen({
       <DailyMixCard onStart={onStart} back={focus === MIX_LESSON_ID} />
       <SalonCard onOpen={onSalon} />
       <EtudeCard onOpen={onEtudes} />
+      <SightCard onStart={onStart} onOpen={onSight} />
       {!wide && <HomeShortcuts onSetup={onSetup} />}
 
       {UNITS.map((unit) => {
@@ -296,6 +308,7 @@ export function HomeScreen({
               className={`path-step ${focus === lesson.id ? 'back' : ''} ${isBoss ? 'boss-step-node' : ''}`}
               data-node={lesson.id}
               data-placed={(placed(lesson.id) && stars === 0) || undefined}
+              data-piano={lesson.piano}
               style={{ transform: `translateX(${offset}px)` }}
             >
               {!isBoss && beside(i, offset, isCurrent)}
@@ -324,6 +337,15 @@ export function HomeScreen({
                 {unlocked && stars > 0 && (
                   <span className={`medal m${stars}`} aria-hidden>
                     {stars === 3 ? (isBoss ? '🏆' : '👑') : stars === 2 ? '★★' : '★'}
+                  </span>
+                )}
+                {lesson.piano && (
+                  <span
+                    className="node-piano"
+                    title={lesson.piano === 'pedal' ? 'Piyanoyla: pedal gerekir' : 'Piyanoyla: basma gücü ölçülür'}
+                    aria-hidden
+                  >
+                    🎹
                   </span>
                 )}
                 {unlocked && stars === 0 && placed(lesson.id) && (

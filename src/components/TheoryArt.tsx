@@ -3,7 +3,7 @@
 // étude's bars come from the score view in their own chunk.
 
 import { lazy, Suspense } from 'react'
-import type { Illustration } from '../games/theory/quiz'
+import type { Illustration, TouchSign } from '../games/theory/quiz'
 import { isRest, layoutRhythm, parseRhythm, VALUE_BEATS } from '../rhythm/rhythm'
 import { diatonicIndex, isBlackKey, type Letter, LETTERS, MIDDLE_C, parseNote, solfegeName } from '../music/notes'
 
@@ -530,6 +530,123 @@ function WaterfallArt({ low, high, notes, left }: Extract<Illustration, { kind: 
   )
 }
 
+const SIGN_CAPTION: Record<TouchSign, string> = {
+  p: 'hafif',
+  mp: 'biraz hafif',
+  mf: 'biraz güçlü',
+  f: 'güçlü',
+  cresc: 'güçlenerek',
+  dim: 'hafifleyerek',
+  staccato: 'kesik',
+  legato: 'bağlı',
+  ped: 'pedal bas / kaldır',
+  pedchange: 'pedalı değiştir',
+}
+
+/** A quarter note head with its stem, at (x, y) = the head's centre. */
+function QuarterNote({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <ellipse cx={x} cy={y} rx={7} ry={5} transform={`rotate(-20 ${x} ${y})`} fill={INK} />
+      <line x1={x + 6} y1={y - 1} x2={x + 6} y2={y - 34} stroke={INK} strokeWidth={2} />
+    </g>
+  )
+}
+
+/** One sign drawn in a 96 × 70 cell. */
+function Sign({ sign }: { sign: TouchSign }) {
+  const dynamic = (text: string) => (
+    <text
+      x={48}
+      y={46}
+      textAnchor="middle"
+      fontSize={34}
+      fontFamily="Georgia, serif"
+      fontStyle="italic"
+      fontWeight={700}
+      fill={INK}
+    >
+      {text}
+    </text>
+  )
+  switch (sign) {
+    case 'p':
+    case 'mp':
+    case 'mf':
+    case 'f':
+      return dynamic(sign)
+    case 'cresc':
+      return <path d="M14 36 L82 24 M14 36 L82 48" stroke={INK} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+    case 'dim':
+      return <path d="M14 24 L82 36 M14 48 L82 36" stroke={INK} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+    case 'staccato':
+      return (
+        <g>
+          <QuarterNote x={30} y={48} />
+          <circle cx={30} cy={60} r={2.6} fill={INK} />
+          <QuarterNote x={64} y={44} />
+          <circle cx={64} cy={56} r={2.6} fill={INK} />
+        </g>
+      )
+    case 'legato':
+      return (
+        <g>
+          <QuarterNote x={24} y={48} />
+          <QuarterNote x={48} y={44} />
+          <QuarterNote x={72} y={40} />
+          <path d="M22 58 Q48 70 74 52" stroke={INK} strokeWidth={2} fill="none" />
+        </g>
+      )
+    case 'ped':
+      return (
+        <g>
+          <text
+            x={30}
+            y={44}
+            textAnchor="middle"
+            fontSize={22}
+            fontFamily="Georgia, serif"
+            fontStyle="italic"
+            fontWeight={700}
+            fill={INK}
+          >
+            Ped.
+          </text>
+          <text x={74} y={46} textAnchor="middle" fontSize={26} fill={INK}>
+            ✱
+          </text>
+        </g>
+      )
+    case 'pedchange':
+      return (
+        <path
+          d="M10 26 L10 46 L44 46 L52 30 L60 46 L86 46 L86 26"
+          stroke={INK}
+          strokeWidth={2.5}
+          fill="none"
+          strokeLinejoin="round"
+        />
+      )
+  }
+}
+
+/** Dokunuş signs in a row, each with what it asks for under it. */
+function TouchArt({ signs }: Extract<Illustration, { kind: 'touch' }>) {
+  const W = 96
+  return (
+    <svg viewBox={`0 0 ${signs.length * W} 92`} className="art art-touch" role="img" aria-label="Dokunuş işaretleri">
+      {signs.map((sign, i) => (
+        <g key={sign} transform={`translate(${i * W} 0)`} data-sign={sign}>
+          <Sign sign={sign} />
+          <text x={W / 2} y={84} textAnchor="middle" fontSize={12} fontWeight={700} fill="#777">
+            {SIGN_CAPTION[sign]}
+          </text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 export function TheoryArt({ art }: { art: Illustration }) {
   switch (art.kind) {
     case 'keyboard':
@@ -544,6 +661,8 @@ export function TheoryArt({ art }: { art: Illustration }) {
       return <RhythmArt {...art} />
     case 'waterfall':
       return <WaterfallArt {...art} />
+    case 'touch':
+      return <TouchArt {...art} />
     case 'score':
       return (
         <Suspense fallback={null}>

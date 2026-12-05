@@ -130,6 +130,15 @@ export const GAME_INTROS: Partial<Record<LessonKind, GameIntro>> = {
       ['🏄', 'Çal, sörfçü kayar'],
     ],
   },
+  dragon: {
+    name: 'Uyuyan Ejderha',
+    rule: 'Ejderha hazinesinin üstünde uyuyor. p yazan notayı parmak ucunda hafif çal, f yazanda gongu güçlü vur; fazla güçlü basarsan ejderha uyanır!',
+    steps: [
+      ['🎵', 'Notayı ve p ya da f işaretini oku'],
+      ['🤫', 'p: parmak ucuyla hafif bas'],
+      ['🔔', 'f: gongu güçlü vur, yarasalar kaçsın'],
+    ],
+  },
   duet: {
     name: 'Çift Kişilik Davul',
     rule: 'Notiş bir ölçü çalar, sen sonraki ölçüde cevap verirsin. Önce aynısını tekrarla, sonra kendi ritmini uydur!',

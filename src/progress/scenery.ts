@@ -12,6 +12,7 @@ export type SceneId =
   | 'sea'
   | 'oasis'
   | 'hills'
+  | 'cave'
   | 'mountain'
   | 'space'
   | 'city'
@@ -63,6 +64,13 @@ export const SCENES: Record<SceneId, Scene> = {
     ground: '#dcf3c8',
     props: ['hill', 'bridge', 'cloud'],
   },
+  cave: {
+    id: 'cave',
+    name: 'Ejderhanın mağarası',
+    sky: '#efe6f7',
+    ground: '#e4d9cb',
+    props: ['rock', 'mushroom', 'campfire'],
+  },
   mountain: {
     id: 'mountain',
     name: 'Merdivenli dağ yolu',
@@ -98,6 +106,7 @@ const BY_UNIT: Record<string, SceneId> = {
   bass: 'sea',
   rhythm2: 'oasis',
   hands: 'hills',
+  touch: 'cave',
   scales: 'mountain',
   chords: 'space',
   ear: 'city',
