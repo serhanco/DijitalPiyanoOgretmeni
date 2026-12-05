@@ -40,8 +40,8 @@ ve ritim, parmak zamanlaması, gamlar, akorlar, akor çevrimleri, arpejler.
 | 15b Klasik etütler: beş parmak, Hanon, 4–8     | Birleşti (PR #47) |
 | 16a Görsel dünya: koyu tema, katlama, simgeler | Birleşti (PR #48) |
 | 16b Görsel dünya: manzara, geçiş, açılış       | Birleşti (PR #48) |
-| 17 Hesap ve sosyal                             | Bu dal            |
-| 18 Yerleştirme ve yeni beceriler               | Başlanmadı        |
+| 17 Hesap ve sosyal                             | Birleşti (PR #49) |
+| 18 Yerleştirme, Dokunuş, Günün Deşifresi       | Bu dal            |
 | 19 Yayın (mağazalar, iOS)                      | Başlanmadı        |
 
 Güncel ayrıntılar ve bir sonraki adım için: [CLAUDE.md](../CLAUDE.md) ve [docs/GECMIS.md](GECMIS.md).
@@ -352,8 +352,15 @@ Gözden geçirilmiş plan: `/mnt/project-files/faz-17/plan.md` (Serhan "önerile
 
 ### Faz 18 — Yerleştirme ve yeni beceriler
 
-- "Biraz biliyorum" diyene yerleştirme sınavı
-- Dinamikler (piyano/forte, tuşa basma gücü), pedal dersleri, legato/staccato, deşifre
+Gözden geçirilmiş plan: `/mnt/project-files/faz-18/plan.md` (Serhan "hepsi çok güzel, yapalım" dedi).
+
+- **18a:** "Biraz biliyorum" diyene yerleştirme sınavı: ünitelerin kendi derslerinden kısa yoklamalar, kolaydan zora;
+  geçilen yoklama dersleri açar ama yıldız vermez
+- **18b:** Ünite 6 "Dokunuş" (İki El'den sonra): tuşa basma gücü ölçümü (klavyeye göre ayar), p / mp / mf / f,
+  crescendo ve diminuendo, iki el dengesi, legato, staccato, bağlı ikililer, düz ve legato pedal, boss Gürültü Devi;
+  yeni oyun Uyuyan Ejderha (sessiz çal, yüksek sesle hazineyi gösteren gongu vur). Güç ya da pedal isteyen dersler
+  "🎹 Piyanoyla" işaretli; ekranla çalan onları atlayabilir, kilit tutmazlar. **Günün Deşifresi:** her gün kuralla
+  yazılan yeni kısa parça (8 seviye), 10 saniye bakış, metronomla durmadan çalma; üç iyi günde seviye atlar
 
 ### Faz 19 — Yayın
 
