@@ -46,6 +46,8 @@ interface Props {
   stateOf: (head: number) => ScoreNoteState
   /** Changes whenever a state changes, so the drawing is redone. */
   version: string
+  /** Draw every bar of `bars` on the line (up to four), scaled to fit, instead of as many as fit the box. */
+  whole?: boolean
 }
 
 const COLORS: Record<ScoreNoteState, string> = {
@@ -108,7 +110,7 @@ interface Drawn {
   lane: string
 }
 
-export function ScoreView({ score, bars, staves, current, stateOf, version }: Props) {
+export function ScoreView({ score, bars, staves, current, stateOf, version, whole = false }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [fontsLoaded, setFontsLoaded] = useState(false)
   const [boxWidth, setWidth] = useState(MIN_WIDTH)
@@ -139,11 +141,12 @@ export function ScoreView({ score, bars, staves, current, stateOf, version }: Pr
 
   // The line: kept while the current bar is on it and not its last bar; a jump (a repeat) starts a line there.
   const at = Math.max(bars[0], Math.min(bars[1], current))
-  let line = lineFrom(score, start.current, bars[1], boxWidth, staves)
+  const fitWidth = whole ? Infinity : boxWidth
+  let line = lineFrom(score, start.current, bars[1], fitWidth, staves)
   const end = line[line.length - 1]
   if (at < line[0] || at > end || (at === end && at < bars[1] && line.length > 1)) {
     start.current = at
-    line = lineFrom(score, at, bars[1], boxWidth, staves)
+    line = lineFrom(score, at, bars[1], fitWidth, staves)
   }
   const lineKey = line.join(',')
 

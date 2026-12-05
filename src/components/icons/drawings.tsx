@@ -46,6 +46,7 @@ export type IconName =
   | 'keyboard'
   | 'cloud'
   | 'friends'
+  | 'sight'
 
 export const DRAWINGS: Record<IconName, ReactNode> = {
   // Teori: an open book with a note on its right page.
@@ -390,6 +391,64 @@ export const DRAWINGS: Record<IconName, ReactNode> = {
       <path d="M10 6 l3 13 M38 6 l-3 13" {...line} strokeWidth={2.2} />
       <circle cx={10} cy={6} r={2.2} fill={WOOD_LIGHT} {...line} strokeWidth={1.4} />
       <circle cx={38} cy={6} r={2.2} fill={WOOD_LIGHT} {...line} strokeWidth={1.4} />
+    </g>
+  ),
+  // Yerleştirme sınavı: three steps, a jump arrow over them and a flag on the top step.
+  placement: (
+    <g>
+      <path d="M4 42 v-9 h12 v-9 h12 v-9 h14 v27 z" fill={TEAL} {...line} />
+      <path d="M4 42 h38" {...line} />
+      <path d="M8 28 q10 -20 22 -16" fill="none" {...line} strokeWidth={2.4} strokeDasharray="3 3.5" />
+      <path d="M27 9 l4 3 l-4.5 2.5" fill="none" {...line} strokeWidth={2.2} />
+      <path d="M36 15 V3" {...line} strokeWidth={2.4} />
+      <path d="M36 3 l9 3.5 l-9 3.5 z" fill={YELLOW} {...line} strokeWidth={1.6} />
+      <Eye x={12} y={37} r={2.4} />
+      <Eye x={19} y={37} r={2.4} />
+    </g>
+  ),
+  // Dokunuş: a key pressed by a fingertip, a soft "p" and a strong "f" beside it.
+  touch: (
+    <g>
+      <rect x={14} y={20} width={20} height={24} rx={3} fill={PAPER} {...line} />
+      <path d="M18 6 q6 -3 12 0 v14 q-6 4 -12 0 z" fill={PINK} {...line} />
+      <path d="M21 10 q3 -1.5 6 0" fill="none" {...line} strokeWidth={1.4} />
+      <text x={6} y={36} fontSize={13} fontFamily="Georgia, serif" fontStyle="italic" fontWeight={700} fill={LILAC}>
+        p
+      </text>
+      <text x={36} y={36} fontSize={15} fontFamily="Georgia, serif" fontStyle="italic" fontWeight={700} fill={INK}>
+        f
+      </text>
+    </g>
+  ),
+  // Uyuyan Ejderha: a sleeping green dragon head with a coin and "z".
+  dragon: (
+    <g>
+      <path d="M6 38 q0 -18 18 -20 q16 -1 20 12 q2 8 -6 10 z" fill={GREEN} {...line} />
+      <path d="M14 20 l-3 -9 l8 6 M26 17 l2 -9 l4 9" fill={LEAF} {...line} strokeWidth={1.6} />
+      <path d="M17 28 q3 2 6 0 M30 27 q3 2 6 0" fill="none" {...line} strokeWidth={1.8} />
+      <circle cx={41} cy={33} r={1.4} fill={INK} />
+      <path d="M12 38 h30" {...line} strokeWidth={1.4} />
+      <circle cx={10} cy={42} r={4} fill={YELLOW} {...line} strokeWidth={1.4} />
+      <text x={36} y={14} fontSize={10} fontWeight={800} fill={BLUE}>
+        z
+      </text>
+      <text x={42} y={8} fontSize={8} fontWeight={800} fill={BLUE}>
+        z
+      </text>
+    </g>
+  ),
+  // Deşifre: a sheet of music with a wide-open eye over it.
+  sight: (
+    <g>
+      <rect x={8} y={14} width={32} height={30} rx={3} fill={PAPER} {...line} />
+      <g {...line} strokeWidth={1.2} opacity={0.6}>
+        <path d="M12 26 h24 M12 30 h24 M12 34 h24 M12 38 h24" />
+      </g>
+      <ellipse cx={18} cy={34} rx={3} ry={2.2} fill={INK} />
+      <ellipse cx={28} cy={30} rx={3} ry={2.2} fill={INK} />
+      <path d="M8 10 q16 -12 32 0 q-16 12 -32 0 z" fill="#fff" {...line} />
+      <circle cx={24} cy={10} r={4.2} fill={BLUE} {...line} strokeWidth={1.4} />
+      <circle cx={24} cy={10} r={1.6} fill={INK} />
     </g>
   ),
   // A lesson still closed.

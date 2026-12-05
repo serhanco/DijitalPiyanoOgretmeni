@@ -7,16 +7,20 @@ import {
   Accidental,
   Annotation,
   AnnotationVerticalJustify,
+  Articulation,
+  Curve,
   Formatter,
   GhostNote,
   Renderer,
   Stave,
   StaveConnector,
+  StaveHairpin,
   StaveNote,
   type Tickable,
   Voice,
 } from 'vexflow/bravura'
 import type { Step, StepNote } from '../games/melody/session'
+import type { TouchStep } from '../games/touch/session'
 import { type Clef, isBlackKey, letterOf, octaveOf, vexKey } from '../music/notes'
 import { vexSpelled } from '../music/scales'
 import { setStaffViewBox, staffBand, useCompactLandscape } from './staffCrop'
@@ -32,6 +36,8 @@ interface Props {
   grand?: boolean
   /** Flash the current step red. */
   wrong?: boolean
+  /** Dokunuş: draw the steps' dynamics, hairpins, legato slurs, staccato dots and pedal marks. */
+  touch?: boolean
 }
 
 const WIDTH = 360
@@ -41,6 +47,26 @@ const GRAND_Y: Record<Clef, number> = { treble: 5, bass: 105 }
 
 const COLORS = { done: '#22a559', current: '#1cb0f6', wrong: '#ff4b4b', todo: '#2b2f3a' }
 const FINGER_COLOR = '#6b7280'
+const MARK_COLOR = '#2b2f3a'
+/** Room under the staff for the dynamics and pedal marks. */
+const TOUCH_ROOM = 30
+const MARK_FONT = 'Georgia, Times New Roman, serif'
+
+/** The pedal line under a step: lift (✱) after a direct pedal, press (Ped.) where one starts. */
+function pedalText(steps: TouchStep[], i: number): string {
+  const step = steps[i]
+  const lift = steps[i - 1]?.pedal === 'direct' || step.pedal === 'change'
+  const press = !!step.pedal
+  return [lift ? '✱' : '', press ? 'Ped.' : ''].filter(Boolean).join(' ')
+}
+
+function markText(text: string, size: number, style: 'italic' | 'normal' = 'italic'): Annotation {
+  const a = new Annotation(text)
+    .setVerticalJustification(AnnotationVerticalJustify.BOTTOM)
+    .setFont(MARK_FONT, size, 'bold', style)
+  a.setStyle({ fillStyle: MARK_COLOR, strokeStyle: MARK_COLOR })
+  return a
+}
 /** Finger numbers that need a thumb crossing stand out. */
 const CROSS_COLOR = '#ff9600'
 const accidentalSign = (acc: number) => (acc < 0 ? 'b'.repeat(-acc) : acc > 0 ? '#'.repeat(acc) : 'n')
@@ -50,13 +76,44 @@ const spelling = (n: StepNote) =>
     ? { key: vexSpelled(n.spelled), letter: n.spelled.letter, octave: n.spelled.octave, acc: n.spelled.acc }
     : { key: vexKey(n.midi), letter: letterOf(n.midi), octave: octaveOf(n.midi), acc: isBlackKey(n.midi) ? 1 : 0 }
 
+/** Legato slurs over each joined run and hairpins under each crescendo or decrescendo run. */
+function drawTouchLines(ctx: ReturnType<Renderer['getContext']>, steps: TouchStep[], notes: (StaveNote | null)[]) {
+  // A slur runs from a legato step to the step after the last one of the run.
+  for (let i = 0; i < steps.length; i++) {
+    if (steps[i].art !== 'legato' || steps[i - 1]?.art === 'legato') continue
+    let end = i
+    while (steps[end]?.art === 'legato') end++
+    const from = notes[i]
+    const to = notes[Math.min(end, steps.length - 1)]
+    if (from && to && from !== to) new Curve(from, to, { thickness: 2 }).setContext(ctx).draw()
+  }
+  // A hairpin runs from the step before the first hairpin step to the last one.
+  for (let i = 0; i < steps.length; i++) {
+    const type = steps[i].hairpin
+    if (!type || steps[i - 1]?.hairpin === type) continue
+    let end = i
+    while (steps[end + 1]?.hairpin === type) end++
+    const first = notes[Math.max(0, i - 1)]
+    const last = notes[end]
+    if (!first || !last || first === last) continue
+    new StaveHairpin(
+      { firstNote: first, lastNote: last },
+      type === 'cresc' ? StaveHairpin.type.CRESC : StaveHairpin.type.DECRESC,
+    )
+      .setPosition(4)
+      .setRenderOptions({ height: 9, yShift: 6, leftShiftPx: -14, rightShiftPx: 4 })
+      .setContext(ctx)
+      .draw()
+  }
+}
+
 let fontsReady: Promise<unknown> | null = null
 function waitForFonts() {
   fontsReady ??= document.fonts ? document.fonts.load('30px Bravura').catch(() => undefined) : Promise.resolve()
   return fontsReady
 }
 
-export function MelodyStaff({ steps, states, hit, clef, grand = false, wrong = false }: Props) {
+export function MelodyStaff({ steps, states, hit, clef, grand = false, wrong = false, touch = false }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [fontsLoaded, setFontsLoaded] = useState(false)
   const compact = useCompactLandscape()
@@ -69,13 +126,14 @@ export function MelodyStaff({ steps, states, hit, clef, grand = false, wrong = f
     }
   }, [])
 
-  const key = JSON.stringify([steps, states, hit, clef, grand, wrong])
+  const key = JSON.stringify([steps, states, hit, clef, grand, wrong, touch])
 
   useEffect(() => {
     const el = ref.current
     if (!el || !fontsLoaded) return
     el.innerHTML = ''
-    const height = grand ? GRAND_HEIGHT : HEIGHT
+    // Dokunuş marks sit under the notes: a little more room below.
+    const height = (grand ? GRAND_HEIGHT : HEIGHT) + (touch ? TOUCH_ROOM : 0)
     const renderer = new Renderer(el, Renderer.Backends.SVG)
     renderer.resize(WIDTH, height)
     const ctx = renderer.getContext()
@@ -92,6 +150,12 @@ export function MelodyStaff({ steps, states, hit, clef, grand = false, wrong = f
     if (grand)
       for (const type of [StaveConnector.type.BRACE, StaveConnector.type.SINGLE_LEFT, StaveConnector.type.SINGLE_RIGHT])
         new StaveConnector(staves[0], staves[1]).setType(type).setContext(ctx).draw()
+
+    // Dokunuş marks go on one note of each step: the bottom staff's when it has one.
+    const touchSteps = steps as TouchStep[]
+    const markNotes: (StaveNote | null)[] = steps.map(() => null)
+    const markClef = (step: Step): Clef =>
+      grand && step.notes.some((n) => n.clef === 'bass') ? 'bass' : (step.notes[0]?.clef ?? clef)
 
     const voices = clefs.map((c) => {
       // An accidental lasts for the page (one bar), starting from the key signature.
@@ -117,6 +181,15 @@ export function MelodyStaff({ steps, states, hit, clef, grand = false, wrong = f
           finger.setStyle({ fillStyle: color, strokeStyle: color })
           sn.addModifier(finger, 0)
         })
+        if (touch && markClef(step) === c) {
+          markNotes[i] = sn
+          const t = touchSteps[i]
+          if (t.dyn) sn.addModifier(markText(t.dyn, 17), 0)
+          const pedal = pedalText(touchSteps, i)
+          if (pedal) sn.addModifier(markText(pedal, 12), 0)
+        }
+        if (touch && touchSteps[i].art === 'staccato')
+          sn.addModifier(new Articulation('a.').setPosition(sn.getStemDirection() === 1 ? 4 : 3), 0)
         const state = states[i]
         const color = state === 'current' && wrong ? COLORS.wrong : COLORS[state]
         sn.setStyle({ fillStyle: color, strokeStyle: color })
@@ -137,12 +210,18 @@ export function MelodyStaff({ steps, states, hit, clef, grand = false, wrong = f
       : WIDTH - (grand ? 100 : 80)
     formatter.format(voices, room)
     voices.forEach((v, i) => v.draw(ctx, staves[i]))
+    if (touch) drawTouchLines(ctx, touchSteps, markNotes)
 
     const svg = el.querySelector('svg')
     if (svg) {
       // Landscape phone: crop to the staves and notes, with room for the finger numbers.
       const notes = voices.flatMap((v) => v.getTickables()).filter((t): t is StaveNote => t instanceof StaveNote)
-      setStaffViewBox(svg, WIDTH, height, compact ? staffBand(staves, notes, 20, 20) : undefined)
+      setStaffViewBox(
+        svg,
+        WIDTH,
+        height,
+        compact ? staffBand(staves, notes, 20, touch ? 20 + TOUCH_ROOM : 20) : undefined,
+      )
       svg.removeAttribute('width')
       svg.removeAttribute('height')
       svg.style.removeProperty('width')

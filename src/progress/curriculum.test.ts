@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { lessonNotes } from '../games/noteHunter/keyboard'
-import { ALL_LESSONS, buildReviewLesson, isUnlocked, mapNodeOf, UNITS, weakestNotes } from './curriculum'
+import { ALL_LESSONS, buildReviewLesson, isUnlocked, mapNodeOf, UNITS, unitDone, weakestNotes } from './curriculum'
 
 describe('isUnlocked', () => {
+  it('steps over lessons that need a real piano', () => {
+    const lessons = UNITS.find((u) => u.id === 'touch')!.lessons
+    const stars: Record<string, number> = Object.fromEntries(
+      UNITS.find((u) => u.id === 'basics')!.lessons.map((l) => [l.id, 1]),
+    )
+    // Every lesson a screen can play gets a star; the piano ones are skipped.
+    for (const l of lessons) if (!l.piano && l.kind !== 'boss') stars[l.id] = 1
+    const best = (id: string) => stars[id] ?? 0
+    expect(lessons.some((l) => l.piano)).toBe(true)
+    for (const l of lessons) expect(isUnlocked(l.id, best)).toBe(true)
+    expect(unitDone('touch', best)).toBe(true)
+  })
+
   it('opens the first lesson of each unit and each next one after a star', () => {
     const unit = (id: string) => UNITS.find((u) => u.id === id)!.lessons
     const [first, second, third] = unit('treble')

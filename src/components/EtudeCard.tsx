@@ -1,5 +1,5 @@
 import { ETUDE_LESSONS } from '../games/etudes/lessons'
-import { unitDone } from '../progress/curriculum'
+import { openStars, unitDone } from '../progress/curriculum'
 import { useProfile } from '../state/profile'
 import { useSettings } from '../state/settings'
 import { Icon } from './icons/Icon'
@@ -7,10 +7,11 @@ import { Icon } from './icons/Icon'
 /** The map's way into the Etüt Kitaplığı: open once Başlangıç is done. */
 export function EtudeCard({ onOpen }: { onOpen: () => void }) {
   const lessons = useProfile((s) => s.lessons)
+  const placed = useProfile((s) => s.placed)
   const testMode = useSettings((s) => s.testMode)
   const stars = (id: string) => (testMode ? 3 : (lessons[id]?.bestStars ?? 0))
   const starred = ETUDE_LESSONS.filter((l) => (lessons[l.id]?.bestStars ?? 0) >= 1).length
-  const open = testMode || starred > 0 || unitDone('basics', stars)
+  const open = testMode || starred > 0 || unitDone('basics', openStars(stars, placed))
   return (
     <section className="salon-card etude-card" data-node="etudes" aria-label="Etüt Kitaplığı">
       <span className="salon-card-icon" aria-hidden>

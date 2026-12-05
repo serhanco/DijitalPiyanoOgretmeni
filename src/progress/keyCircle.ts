@@ -23,8 +23,14 @@ export interface KeyNode {
 
 const MAX_STARS = 3
 
-/** The twelve keys in circle order with the share of stars earned in each. */
-export function keyCircle(bestStars: (lessonId: string) => number): KeyNode[] {
+/**
+ * The twelve keys in circle order with the share of stars earned in each. `opens` are the stars the
+ * unlock rules see (placed lessons count, `openStars`).
+ */
+export function keyCircle(
+  bestStars: (lessonId: string) => number,
+  opens: (lessonId: string) => number = bestStars,
+): KeyNode[] {
   return KEYS.map((k, i) => {
     const unit = KEY_UNITS[i]
     const isMinor = (id: string) => MINOR_SLUGS.some((slug) => id === `${keyUnitId(k)}-${slug}`)
@@ -38,7 +44,7 @@ export function keyCircle(bestStars: (lessonId: string) => number): KeyNode[] {
       minor: tonicName(parseTonic(k.minor)).toLocaleLowerCase('tr'),
       majorShare: share(lessons.filter((l) => !isMinor(l.id)).map((l) => l.id)),
       minorShare: share(lessons.filter((l) => isMinor(l.id)).map((l) => l.id)),
-      open: isUnlocked(unit.lessons[0].id, bestStars),
+      open: isUnlocked(unit.lessons[0].id, opens),
       boss: !!boss && bestStars(boss.id) >= 1,
     }
   })

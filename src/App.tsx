@@ -8,6 +8,7 @@ import { useMidi } from './midi/midiStore'
 import { isNativeApp } from './midi/nativeMidi'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { buildReviewLesson, mapNodeOf } from './progress/curriculum'
+import { placementLesson, startLesson } from './progress/placement'
 import { adaptsTempo, nextTempo } from './progress/adaptive'
 import { recordSession, reviewLesson } from './progress/history'
 import { cardResults, type CardMove } from './progress/srs'
@@ -31,6 +32,7 @@ import { scheduleReminders } from './notify/reminder'
 
 // The note-reading drill is the most played screen: load it right after the map.
 const loadGame = () => import('./screens/NoteHunterScreen')
+const SightScreen = lazy(() => import('./screens/SightScreen').then((m) => ({ default: m.SightScreen })))
 const EtudeScreen = lazy(() => import('./screens/EtudeScreen').then((m) => ({ default: m.EtudeScreen })))
 const FriendsScreen = lazy(() => import('./screens/FriendsScreen').then((m) => ({ default: m.FriendsScreen })))
 const SalonScreen = lazy(() => import('./screens/SalonScreen').then((m) => ({ default: m.SalonScreen })))
@@ -49,6 +51,7 @@ type Screen =
   | { name: 'salon'; last?: string }
   | { name: 'friends' }
   | { name: 'etudes'; last?: string }
+  | { name: 'sight'; last?: string }
   | { name: 'play'; lesson: NoteLesson; run: number }
   | {
       name: 'results'
@@ -139,10 +142,21 @@ export default function App() {
       ...(lesson.salon && { salon: salonResult(lesson.salon.endless, summary) }),
       ...(summary.arcade?.golden?.caught && { golden: summary.arcade.golden.caught }),
       ...(summary.ghost && { ghost: summary.ghost }),
+      ...(summary.placement && { placement: true }),
+      ...(summary.touch && {
+        touch: {
+          measured: summary.touch.measured,
+          topics: Object.fromEntries(summary.perCategory.map((c) => [c.id, c.accuracy])),
+          calm: summary.touch.calm,
+        },
+      }),
+      ...(lesson.sight && { sight: lesson.sight }),
     }
     // "Dersi bitir" in test mode shows the results but keeps them out of the progress.
     const trial = consumeFinishRequest()
     const earned = useProfile.getState().completeLesson(outcome, new Date(), !trial)
+    // Yerleştirme sınavı: the lessons it opened count as passed for the unlock rules (no stars).
+    if (summary.placement && !trial) useProfile.getState().place(summary.placement.opened)
     // Nothing was kept, so nothing is celebrated as new.
     const reward = trial
       ? { ...earned, newBadges: [], levelAfter: earned.levelBefore, goalJustReached: false, streakExtended: false }
@@ -185,13 +199,23 @@ export default function App() {
   const home = () => setScreen({ name: 'home' })
   // Finished, failed or left halfway: the map comes back at the lesson's node.
   // Salon games go back to the salon, with the game just played still picked, études to the Etüt Kitaplığı.
+  // After the placement test the map glides to the first lesson left to play.
   const backFrom = (lesson: NoteLesson) => () =>
     setScreen(
-      isSalonId(lesson.id)
-        ? { name: 'salon', last: lesson.id }
-        : isEtudeId(lesson.id)
-          ? { name: 'etudes', last: lesson.id }
-          : { name: 'home', focus: mapNodeOf(lesson) },
+      lesson.kind === 'placement'
+        ? {
+            name: 'home',
+            focus: startLesson((id) => useProfile.getState().lessons[id]?.bestStars ?? 0, useProfile.getState().placed),
+          }
+        : lesson.sight
+          ? lesson.sight.daily
+            ? { name: 'home', focus: 'sight' }
+            : { name: 'sight', last: lesson.id }
+          : isSalonId(lesson.id)
+            ? { name: 'salon', last: lesson.id }
+            : isEtudeId(lesson.id)
+              ? { name: 'etudes', last: lesson.id }
+              : { name: 'home', focus: mapNodeOf(lesson) },
     )
 
   const place: Place =
@@ -215,9 +239,11 @@ export default function App() {
                       ? 'Oyun Salonu'
                       : screen.name === 'etudes'
                         ? 'Etüt Kitaplığı'
-                        : screen.name === 'friends'
-                          ? 'Arkadaşlar'
-                          : 'Harita',
+                        : screen.name === 'sight'
+                          ? 'Deşifre'
+                          : screen.name === 'friends'
+                            ? 'Arkadaşlar'
+                            : 'Harita',
           }
 
   return (
@@ -237,11 +263,13 @@ export default function App() {
               onSetup={() => setScreen({ name: 'setup' })}
               onSalon={() => setScreen({ name: 'salon' })}
               onEtudes={() => setScreen({ name: 'etudes' })}
+              onSight={() => setScreen({ name: 'sight' })}
               onFriends={() => setScreen({ name: 'friends' })}
+              onPlacement={() => start(placementLesson())}
               focus={screen.focus}
             />
           )}
-          {screen.name === 'profile' && <ProfileScreen onBack={home} />}
+          {screen.name === 'profile' && <ProfileScreen onBack={home} onPlacement={() => start(placementLesson())} />}
           {screen.name === 'salon' && (
             <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
               <SalonScreen onStart={start} onBack={home} last={screen.last} />
@@ -255,6 +283,11 @@ export default function App() {
           {screen.name === 'etudes' && (
             <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
               <EtudeScreen onStart={start} onBack={home} last={screen.last} />
+            </Suspense>
+          )}
+          {screen.name === 'sight' && (
+            <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
+              <SightScreen onStart={start} onBack={home} last={screen.last} />
             </Suspense>
           )}
           {screen.name === 'calibrate' && (
@@ -291,7 +324,14 @@ export default function App() {
         </div>
       </ErrorBoundary>
       {screen.name === 'home' && <UpdateToast />}
-      {showWelcome && <Welcome onDone={() => setWelcomed(true)} />}
+      {showWelcome && (
+        <Welcome
+          onDone={(placement) => {
+            setWelcomed(true)
+            if (placement) start(placementLesson())
+          }}
+        />
+      )}
       {intro && <Intro onDone={() => setIntro(false)} />}
       {testMode && <TestTools place={place} />}
     </main>

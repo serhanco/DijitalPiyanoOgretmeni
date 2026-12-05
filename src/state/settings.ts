@@ -1,3 +1,4 @@
+import type { TouchRange } from '../games/touch/dynamics'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { type Latency, NO_LATENCY } from '../rhythm/calibration'
@@ -37,6 +38,8 @@ interface SettingsState {
   latency: Latency
   /** Measured delay per MIDI keyboard (by port name); wins over `latency.midi`. */
   deviceLatency: Record<string, number>
+  /** Dokunuş: the softest and loudest stroke measured on each MIDI keyboard (by port name). */
+  touchRange: Record<string, TouchRange>
   /** Tempo last played in each rhythm lesson, by lesson id. */
   tempo: Record<string, number>
   /** Études: the written score (the default) or the falling notes of Nota Şelalesi. */
@@ -67,6 +70,7 @@ export const useSettings = create<SettingsState>()(
       narration: true,
       latency: NO_LATENCY,
       deviceLatency: {},
+      touchRange: {},
       tempo: {},
       etudeView: 'score',
       theme: 'system',

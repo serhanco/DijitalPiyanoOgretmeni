@@ -10,6 +10,7 @@ import { SONG_LESSONS } from '../games/songs/lessons'
 import { RHYTHM2_LESSONS, RHYTHM_LESSONS } from '../rhythm/lessons'
 import { BASICS_LESSONS } from '../games/theory/lessons'
 import { BOSS_LESSONS } from '../games/boss/bosses'
+import { TOUCH_LESSONS } from '../games/touch/lessons'
 import { KEYS, keyColor, keyLessons, keyUnitId, keyUnitSubtitle, keyUnitTitle } from '../games/keys/units'
 import type { QuestDef } from './quests'
 
@@ -81,9 +82,17 @@ export const UNITS: Unit[] = [
     lessons: HANDS_LESSONS,
   },
   {
+    id: 'touch',
+    requires: AFTER_BASICS,
+    title: 'Ünite 6: Dokunuş',
+    subtitle: 'Hafif ve güçlü, bağlı ve kesik, pedal',
+    color: '#e0567a',
+    lessons: TOUCH_LESSONS,
+  },
+  {
     id: 'scales',
     requires: AFTER_BASICS,
-    title: 'Ünite 6: Gamlar',
+    title: 'Ünite 7: Gamlar',
     subtitle: 'Sağ el, sol el, iki el eş zamanlı',
     color: '#2bc4a8',
     lessons: SCALE_LESSONS,
@@ -91,7 +100,7 @@ export const UNITS: Unit[] = [
   {
     id: 'chords',
     requires: AFTER_BASICS,
-    title: 'Ünite 7: Akorlar',
+    title: 'Ünite 8: Akorlar',
     subtitle: 'Üçlüler, çevrimler, arpejler',
     color: '#ff9600',
     lessons: CHORD_LESSONS,
@@ -99,7 +108,7 @@ export const UNITS: Unit[] = [
   {
     id: 'ear',
     requires: AFTER_BASICS,
-    title: 'Ünite 8: Kulak Eğitimi',
+    title: 'Ünite 9: Kulak Eğitimi',
     subtitle: 'Kulak Dedektifi: notalar, aralıklar, akor renkleri; şarkıları ezberden çal',
     color: '#8a5cf6',
     lessons: EAR_LESSONS,
@@ -107,7 +116,7 @@ export const UNITS: Unit[] = [
   {
     id: 'songs',
     requires: AFTER_BASICS,
-    title: 'Ünite 9: Şarkılar',
+    title: 'Ünite 10: Şarkılar',
     subtitle: 'Nota Şelalesi: önce tek el, sonra iki el; bekleyen mod ve ritimli mod',
     color: '#00a6a6',
     lessons: SONG_LESSONS,
@@ -143,10 +152,24 @@ export function findLesson(id: string): NoteLesson | undefined {
   return ALL_LESSONS.find((l) => l.id === id) ?? ETUDE_LESSONS.find((l) => l.id === id)
 }
 
-/** True when every lesson of the unit has at least one star. The boss is a bonus: it opens nothing. */
+/**
+ * True when every lesson of the unit has at least one star. The boss is a bonus: it opens nothing. Lessons
+ * that need a real piano (`piano`) can be skipped, so they are not needed either.
+ */
 export function unitDone(unitId: string, bestStars: (id: string) => number): boolean {
   const unit = UNITS.find((u) => u.id === unitId)
-  return !!unit && unit.lessons.every((l) => l.kind === 'boss' || bestStars(l.id) >= 1)
+  return !!unit && unit.lessons.every((l) => l.kind === 'boss' || !!l.piano || bestStars(l.id) >= 1)
+}
+
+/**
+ * The stars the unlock rules see: a lesson the placement test opened (Yerleştirme sınavı) counts as
+ * passed with one star. Only for opening lessons: stars, badges and finished units stay earned by playing.
+ */
+export function openStars(
+  bestStars: (id: string) => number,
+  placed: Record<string, number> | undefined,
+): (id: string) => number {
+  return (id) => Math.max(bestStars(id), placed?.[id] ? 1 : 0)
 }
 
 /**
@@ -154,14 +177,21 @@ export function unitDone(unitId: string, bestStars: (id: string) => number): boo
  * the learner already has stars in the unit, so earlier progress stays open);
  * each next lesson opens once the one before it has a star. A lesson added in
  * front of ones the learner has already passed is open too, so new lessons
- * never lock old progress.
+ * never lock old progress. A lesson that needs a real piano opens with the one
+ * before it and never holds back the next.
  */
 export function isUnlocked(lessonId: string, bestStars: (id: string) => number): boolean {
   for (const unit of UNITS) {
     const i = unit.lessons.findIndex((l) => l.id === lessonId)
     if (i === 0)
       return !unit.requires || unitDone(unit.requires, bestStars) || unit.lessons.some((l) => bestStars(l.id) >= 1)
-    if (i > 0) return unit.lessons.slice(i - 1).some((l) => bestStars(l.id) >= 1)
+    if (i > 0) {
+      // Lessons that need a real piano are stepped over: the one before them opens what follows.
+      let from = i - 1
+      while (from > 0 && unit.lessons[from].piano) from--
+      if (from === 0 && unit.lessons[0].piano) return isUnlocked(unit.lessons[0].id, bestStars)
+      return unit.lessons.slice(from).some((l) => bestStars(l.id) >= 1)
+    }
   }
   return false
 }

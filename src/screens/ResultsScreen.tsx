@@ -1,3 +1,6 @@
+import { bandOf, usesTwoLevels } from '../games/touch/dynamics'
+import type { TouchSummary } from '../games/touch/report'
+import { SIGHT_GOOD_DAYS } from '../games/sight/lessons'
 import { type ChordSummary, LATE_VOICE_TEXT } from '../games/chords/report'
 import type { BossLook } from '../games/boss/bosses'
 import type { BossSummary } from '../games/boss/report'
@@ -26,6 +29,8 @@ import type { Costume } from '../progress/wardrobe'
 import { paceText } from '../progress/adaptive'
 import { type CardMove, inDays, MAX_BOX } from '../progress/srs'
 import { duelFor } from '../cloud/rival'
+import { type PlacementSummary, verdictText } from '../progress/placement'
+import { findLesson } from '../progress/curriculum'
 import { sendBeat } from '../cloud/account'
 
 interface Props {
@@ -293,6 +298,83 @@ function EarCard({ ear }: { ear: EarSummary }) {
   )
 }
 
+const MARK_LABEL: Record<string, string> = { p: 'p', mp: 'mp', mf: 'mf', f: 'f' }
+
+/** Dokunuş: every stroke's strength as a bar against its mark's band, and the tips that came up most. */
+function TouchCard({ touch }: { touch: TouchSummary }) {
+  const levels = touch.levels.slice(-24)
+  const marks = touch.marks.slice(-24)
+  const two = usesTwoLevels(marks.map((m) => m ?? undefined))
+  return (
+    <section className="card touch-card" data-measured={touch.measured || undefined}>
+      <h2>Dokunuş</h2>
+      {touch.measured && marks.some(Boolean) ? (
+        <div className="touch-bars" aria-label="Her notanın gücü">
+          {levels.map((level, i) => {
+            const mark = marks[i]
+            const band = mark ? bandOf(mark, two) : null
+            const inside = level !== null && band ? level >= band[0] && level <= band[1] : null
+            return (
+              <div className="touch-bar" key={i} data-mark={mark ?? undefined}>
+                {band && (
+                  <span
+                    className="touch-bar-band"
+                    style={{ bottom: `${band[0] * 100}%`, height: `${(band[1] - band[0]) * 100}%` }}
+                  />
+                )}
+                {level !== null && (
+                  <span
+                    className={`touch-bar-fill ${inside === false ? 'off' : ''}`}
+                    style={{ height: `${Math.max(4, level * 100)}%` }}
+                  />
+                )}
+                <span className="touch-bar-mark">{mark ? MARK_LABEL[mark] : ''}</span>
+              </div>
+            )
+          })}
+        </div>
+      ) : touch.measured ? null : (
+        <p className="small muted">
+          Basma gücü ve pedal ölçülmedi (ekran ya da bilgisayar klavyesiyle çalındı). Bağlı ve kesik çalma ölçüldü.
+        </p>
+      )}
+      {touch.tips.length > 0 ? (
+        <ul className="touch-tips">
+          {touch.tips.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>Her nota istendiği gibi çalındı. 🎹</p>
+      )}
+    </section>
+  )
+}
+
+/** Günün Deşifresi: how much was kept going, the longest clean run and the level. */
+function SightResultCard({ sight, reward }: { sight: NonNullable<SessionSummary['sight']>; reward?: Reward['sight'] }) {
+  return (
+    <section className="card sight-result" data-flow={Math.round(sight.flow * 100)}>
+      <h2>Deşifre</h2>
+      <p>
+        Akış: <b>%{Math.round(sight.flow * 100)}</b> ({sight.kept}/{sight.total} notada durmadan devam) · En uzun temiz
+        seri: <b>{sight.longestRun}</b> nota
+      </p>
+      {reward && (
+        <p data-sight-level={reward.to}>
+          {!reward.counted
+            ? `Bugünün deşifresi zaten sayıldı; seviye ${reward.to}.`
+            : reward.to > reward.from
+              ? `🎉 Seviye ${reward.to}'e çıktın!`
+              : reward.to < reward.from
+                ? `Yarın seviye ${reward.to} ile devam ediyoruz; acele yok.`
+                : `Seviye ${reward.to}: üst seviyeye ${SIGHT_GOOD_DAYS - reward.good} iyi gün kaldı.`}
+        </p>
+      )}
+    </section>
+  )
+}
+
 /** Nota Şelalesi: each section's success, the repeats it needed, and what to practise next. */
 function SongCard({ song }: { song: SongSummary }) {
   const best = Math.max(...song.sections.map((x) => x.accuracy))
@@ -359,6 +441,46 @@ function BossCard({ boss, look }: { boss: BossSummary; look?: BossLook }) {
         ))}
       </ul>
       <p className="small">💡 {boss.tip}</p>
+    </section>
+  )
+}
+
+/** Yerleştirme sınavı: each section's verdict, how many lessons it opened and where to start. */
+function PlacementCard({ placement }: { placement: PlacementSummary }) {
+  const asked = placement.sections.filter((s) => s.verdict !== 'locked')
+  return (
+    <section className="card placement-card" data-opened={placement.opened.length}>
+      <h2>Yerleştirme</h2>
+      <p>
+        ⤳ <b>{placement.opened.length} ders açıldı.</b> Yıldızları yok: haritada istediğini oynayıp yıldız
+        toplayabilirsin.
+      </p>
+      <ul className="placement-sections">
+        {asked.map((s) => (
+          <li key={s.id} data-section={s.id} data-verdict={s.verdict}>
+            <span className="placement-verdict">{verdictText(s.verdict)}</span>
+            <span>
+              <b>{s.title}</b>
+              {s.passed.length > 0 && <span className="small"> · {s.passed.join(', ')} ✓</span>}
+              {s.stoppedAt && <span className="small muted"> · {s.stoppedAt} çalışılacak</span>}
+              {s.verdict !== 'known' && s.startAt && (
+                <span className="small muted"> · başla: {findLesson(s.startAt)?.title}</span>
+              )}
+            </span>
+            <span className="small">{s.opened ? `${s.opened} ders` : ''}</span>
+          </li>
+        ))}
+      </ul>
+      {placement.sections.some((s) => s.verdict === 'locked') && (
+        <p className="small muted">
+          Sorulmayanlar (
+          {placement.sections
+            .filter((s) => s.verdict === 'locked')
+            .map((s) => s.title)
+            .join(', ')}
+          ): önce gereken konular. Profil → "Seviyemi belirle" ile sonra yeniden girebilirsin.
+        </p>
+      )}
     </section>
   )
 }
@@ -700,15 +822,21 @@ export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome,
     ? newRecord
       ? 'cheer'
       : 'happy'
-    : summary.failed || summary.stars === 0
-      ? 'sad'
-      : summary.stars >= 2
+    : summary.placement
+      ? summary.placement.opened.length
         ? 'cheer'
         : 'happy'
+      : summary.failed || summary.stars === 0
+        ? 'sad'
+        : summary.stars >= 2
+          ? 'cheer'
+          : 'happy'
 
   useEffect(() => {
     const celebrate =
-      newRecord || (!endless && !summary.failed && (summary.stars >= 2 || reward.goalJustReached || leveledUp))
+      newRecord ||
+      !!summary.placement?.opened.length ||
+      (!endless && !summary.failed && (summary.stars >= 2 || reward.goalJustReached || leveledUp))
     if (celebrate) {
       sfx.fanfare()
       burstConfetti()
@@ -751,7 +879,7 @@ export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome,
         say={endless ? salonMessage(trial ? undefined : reward.record, summary) : summary.message}
         className="results-mascot"
       />
-      {!lesson.salon && (
+      {!lesson.salon && !summary.placement && (
         <div className="stars" aria-label={`${summary.stars} yıldız`}>
           {[1, 2, 3].map((i) => (
             <span
@@ -767,15 +895,19 @@ export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome,
       <h1>
         {endless
           ? `Oyun bitti: ${summary.arcade?.score ?? 0} puan`
-          : summary.boss
-            ? summary.boss.defeated
-              ? `${summary.boss.name} yenildi!`
-              : `${summary.boss.name} kazandı`
-            : summary.failed
-              ? 'Kalplerin bitti'
-              : `${lesson.title} tamamlandı!`}
+          : summary.placement
+            ? 'Yerleştirme tamam!'
+            : summary.boss
+              ? summary.boss.defeated
+                ? `${summary.boss.name} yenildi!`
+                : `${summary.boss.name} kazandı`
+              : summary.failed
+                ? 'Kalplerin bitti'
+                : `${lesson.title} tamamlandı!`}
       </h1>
-      {!summary.failed && !lesson.salon && <Comparison before={reward.previousBestAccuracy} now={summary.accuracy} />}
+      {!summary.failed && !lesson.salon && !summary.placement && (
+        <Comparison before={reward.previousBestAccuracy} now={summary.accuracy} />
+      )}
       {lesson.salon && <RecordCard record={trial ? undefined : reward.record} endless={endless} summary={summary} />}
       {lesson.salon && reward.record && (
         <DuelLine lesson={lesson} score={reward.record.score} unit={endless ? '' : '%'} trial={!!trial} />
@@ -850,7 +982,7 @@ export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome,
 
       {!trial && <QuestCard quests={reward.quests} />}
       {!trial && <AdaptLine pace={reward.pace} tempo={tempo} />}
-      {moves && lesson.kind === 'mix' && <ReviewCard moves={moves} full />}
+      {moves && (lesson.kind === 'mix' || lesson.kind === 'placement') && <ReviewCard moves={moves} full />}
 
       {reward.newBadges.length > 0 && (
         <section className="card badges-new">
@@ -950,6 +1082,9 @@ export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome,
       {summary.memory && <MemoryCard memory={summary.memory} />}
       {summary.duet && <DuetCard duet={summary.duet} />}
       {summary.boss && <BossCard boss={summary.boss} look={lesson.boss?.look} />}
+      {summary.placement && <PlacementCard placement={summary.placement} />}
+      {summary.sight && <SightResultCard sight={summary.sight} reward={trial ? undefined : reward.sight} />}
+      {summary.touch && <TouchCard touch={summary.touch} />}
       {summary.song && <SongCard song={summary.song} />}
       {summary.tempoLadder && <TempoLadderCard ladder={summary.tempoLadder} />}
 
@@ -991,7 +1126,7 @@ export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome,
         </section>
       )}
 
-      {moves && lesson.kind !== 'mix' && <ReviewCard moves={moves} full={false} />}
+      {moves && lesson.kind !== 'mix' && lesson.kind !== 'placement' && <ReviewCard moves={moves} full={false} />}
 
       <div className="actions">
         <button className="btn btn-secondary" onClick={onHome}>

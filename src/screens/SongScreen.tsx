@@ -23,6 +23,7 @@ import { useFinishRequest } from '../testing/finishRequest'
 import { BeatFrame, type FieldProps } from './beat/BeatFrame'
 import { type EtudeScore, useEtudeScore } from './song/etudeScore'
 import { TempoScore, ViewToggle, WaitScore } from './song/ScoreFields'
+import { SightPreview } from './song/SightPreview'
 
 /** A song in rhythm mode is long: a few more hearts than a drill. */
 const SONG_HEARTS = 5
@@ -82,7 +83,9 @@ function TempoField({
   lesson,
   etude,
 }: FieldProps & { song: ParsedSong; lesson: NoteLesson; etude: EtudeScore | null }) {
-  const view = useSettings((s) => s.etudeView)
+  const chosen = useSettings((s) => s.etudeView)
+  // Deşifre is read from the score only.
+  const view = lesson.sight ? 'score' : chosen
   const position = useCallback(() => {
     const t = trackRef.current
     // Before the start the first notes wait just above the line.
@@ -117,6 +120,8 @@ function TempoSong({ lesson, onFinish, onExit }: Props) {
   const song = useMemo(() => lessonPart(spec), [spec])
   const plan = useMemo(() => tempoPlan(song, ignoreOctave), [song, ignoreOctave])
   const etude = useEtudeScore(spec)
+  const [looking, setLooking] = useState(!!lesson.sight && !!etude)
+  const looked = useCallback(() => setLooking(false), [])
   useEffect(() => void expose({ mode: 'tempo', song, session: null }), [song])
   const report = useCallback(
     (tracks: BeatTrack[], summary: SessionSummary): SessionSummary => {
@@ -126,10 +131,38 @@ function TempoSong({ lesson, onFinish, onExit }: Props) {
         song,
         { title: specTitle(spec), hands: spec.hands, failed: summary.failed },
       )
-      return { ...summary, ...extra, perCategory: [...extra.perCategory, ...summary.perCategory] }
+      const merged = { ...summary, ...extra, perCategory: [...extra.perCategory, ...summary.perCategory] }
+      if (!lesson.sight) return merged
+      const sight = sightFlow(tracks, lesson.sight.level)
+      return {
+        ...merged,
+        sight,
+        perCategory: [
+          {
+            id: 'flow',
+            label: 'Akışı bozmadan devam',
+            shown: sight.total,
+            firstTry: sight.kept,
+            accuracy: sight.flow,
+          },
+          ...merged.perCategory,
+        ],
+      }
     },
-    [song, spec],
+    [song, spec, lesson.sight],
   )
+  if (looking && etude)
+    return (
+      <div className="game sight-look">
+        <header className="game-top">
+          <button className="icon-btn" onClick={onExit} aria-label="Dersten çık">
+            ✕
+          </button>
+          <span className="counter">{lesson.title}</span>
+        </header>
+        <SightPreview etude={etude} onDone={looked} />
+      </div>
+    )
   return (
     <BeatFrame
       lesson={lesson}
@@ -148,11 +181,24 @@ function TempoSong({ lesson, onFinish, onExit }: Props) {
       renderField={(p) => (
         <>
           <TempoField {...p} song={song} lesson={lesson} etude={etude} />
-          {etude && <ViewToggle />}
+          {etude && !lesson.sight && <ViewToggle />}
         </>
       )}
     />
   )
+}
+
+/** Deşifre: how much of the piece was played without falling out (no miss), and the longest clean run. */
+function sightFlow(tracks: BeatTrack[], level: number): NonNullable<SessionSummary['sight']> {
+  const notes = tracks.flatMap((t) => t.records).filter((r) => !r.demo && !r.rest && r.judgement !== null)
+  const kept = notes.filter((r) => r.judgement !== 'miss').length
+  let run = 0
+  let longest = 0
+  for (const r of notes) {
+    run = onTime(r.judgement!) && !r.wrongPresses.length ? run + 1 : 0
+    longest = Math.max(longest, run)
+  }
+  return { level, total: notes.length, kept, flow: notes.length ? kept / notes.length : 0, longestRun: longest }
 }
 
 /** Bekleyen mod: the notes stop at the line until the right keys are down. */

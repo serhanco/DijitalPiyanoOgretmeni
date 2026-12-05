@@ -39,7 +39,7 @@ npm run typecheck     # tsc -b
 npm run build         # tsc -b && vite build → dist/
 npm run smoke         # Playwright smoke test against a running preview (see below)
 npm run layout        # Layout suite: every game type on desktop, phone upright and sideways (see below)
-npm run piano         # Phase 13 checks with a fake Clavinova: setup wizard, pedal, piano output, offline start
+npm run piano         # Fake Clavinova: setup wizard, pedal, piano output, offline start, Dokunuş, Ejderha, Deşifre
 npm run cloud         # Phase 17 checks with the fake cloud: two devices, invite link, league, duel, delete account
 npx cap sync android  # After npm run build: copy dist/ into the Android app (built by CI, android.yml)
 LILYPOND=/path/to/lilypond node scripts/etudes/import.mjs <id> <mutopia dir>   # Import an étude (see phase 15a)
@@ -71,6 +71,8 @@ src/
   games/memory/           (phase 7) Melodi Hafızası engine (Simon with scale fragments)
   music/chords.ts         (phase 8) chord spelling, inversions, fingers, identifyChord, progressions, arpeggio runs
   games/etudes/           (phase 15a) scores imported from Mutopia (data/), score reader, catalog, Etüt Kitaplığı levels
+  games/touch/            (phase 18) dynamics bands, TouchSession (touch, articulation, pedal), Uyuyan Ejderha, unit 6
+  games/sight/            (phase 18) Günün Deşifresi: rule-written pieces per level, daily lesson and level progress
   games/theory/           Başlangıç unit: QuizSession (cards + quiz), theory content, gradual note lessons
   games/chords/           (phase 8) ChordListener + ChordSession, chord report, arpeggio steps / Arpej Sörfü plan, unit 6
   screens/                Home, NoteHunter, Results (simple state machine in App.tsx, no router)
@@ -106,10 +108,10 @@ Principles:
 
 ## Current state and next steps
 
-| Branch | State                                                                                              |
-| ------ | -------------------------------------------------------------------------------------------------- |
-| `main` | Phases 0–16, Başlangıç, test mode, the rhythm curriculum, the game rounds and the polish PRs, live |
-| This   | Phase 17: accounts, cloud sync, friends, league, duels, reminders (`claude/project-thread-fj207v`) |
+| Branch | State                                                                                                    |
+| ------ | -------------------------------------------------------------------------------------------------------- |
+| `main` | Phases 0–17, Başlangıç, test mode, the rhythm curriculum, the game rounds and the polish PRs, live       |
+| This   | Phase 18: placement test, Dokunuş unit, Uyuyan Ejderha, Günün Deşifresi (`claude/project-thread-fj207v`) |
 
 When a PR is merged, retarget the next one in the stack to `main`. Check live PR state with `gh pr list` before branching.
 
@@ -777,8 +779,39 @@ Phase 17 (Hesap ve sosyal, `claude/project-thread-fj207v`; plan in `/mnt/project
 - `npm run cloud` (`scripts/cloud.mjs`, in CI): two devices merging into one account, an invite link, the league, the
   shared quest's chest, a cheer, a Salon duel, e-mail codes, deleting the account. Layout check `arkadaslar`.
 
-Next phases (each one's content is reviewed with the owner before it starts, see `docs/PLAN.md`): 18 placement test
-and new skills, 19 store release and iOS. The owner asked to **pause after each
+Phase 18 (placement and new skills, `claude/project-thread-fj207v`; plan in `/mnt/project-files/faz-18/plan.md`):
+
+- **Yerleştirme sınavı** (18a, `progress/placement.ts`, pure; `screens/PlacementScreen.tsx`): `SECTIONS` of probes
+  made of the units' own lessons (shortened like boss phases), easy to hard; a probe at ≥ `PLACE_PASS` (0.8) opens its
+  unit up to `opens`, a miss or a skip ends the section. `profile.placed` feeds `openStars` (unlock rules only: no
+  stars, badges or finished units). Started from the welcome (level question), the Başlangıç banner and the profile;
+  the map marks placed lessons ⤳ and folds them. `SMOKE_ONLY=placement`.
+- **Dokunuş** (unit 6 `touch`, after İki El; later units renumbered, key units 11–22; scene `cave`):
+  `games/touch/dynamics.ts` (velocity normalised by `settings.touchRange[port]` = `(v − soft) / (loud − soft)`,
+  bands for p mp mf f or p/f only, `judgeDynamic`), `session.ts` (**`TouchSession`**: `TouchStep` adds `dyn`,
+  `hairpin`, `art` legato | staccato, `pedal` direct | catch | change, `balance`; strokes judged on completion,
+  articulation and pedal once the next step starts; a key re-struck closes its open press, a release closes the
+  latest one), `report.ts` (`touchReport`, `SessionSummary.touch`, results `TouchCard`), `lessons.ts` (passage tokens
+  `C4+E4:f<._PcCB`, three theory lessons with `{ kind: 'touch' }` art, 15 lessons and boss Gürültü Devi).
+  `MelodyStaff touch` draws dynamics, hairpins, staccato dots, slurs and Ped. / ✱ marks.
+- **Piano-only lessons:** `NoteLesson.piano` = `velocity | pedal`. `isUnlocked` steps over them, `unitDone` ignores
+  them, the map's `current` skips them without MIDI and marks them 🎹 (`.node-piano`). `screens/touch/` `PianoGate`
+  (`[data-piano-gate]`, "Şimdilik geç", "Yine de ekranla dene") and `TouchCalibration` (three soft, three loud
+  strokes, saved per port). `TouchScreen` (`kind: 'touch'`, `window.__dpoTouch`).
+- **Uyuyan Ejderha** (`kind: 'dragon'`, `games/touch/dragon.ts` `DragonGame`, `DragonScreen`, `window.__dpoDragon`):
+  treasures marked p or f; a soft note sneaks past, a loud one on an f treasure rings the gong, too loud on p stirs
+  the dragon (`WAKE_MAX` 3 wakes it: a heart). Badge Fısıltı Ustası (calm, measured run); Pedal Ustası, Kesik Kesik.
+- **Günün Deşifresi** (`games/sight/`): `generate.ts` `SIGHT_LEVELS` (8) and `sightPiece(level, seed)` (seeded
+  mulberry32, two-bar phrases, question / answer endings, left hand from level 7) in the import format;
+  `lessons.ts` `dailySight(day, level)` (`sight-daily`, kind `etude`, tempo mode, `NoteLesson.sight`),
+  `practiceSight(level)`, `nextSight` (first play of a day counts; 3 good days ≥ 0.85 up, < 0.6 down).
+  `SightPreview` shows the whole piece for 10 s; the report adds "Akışı bozmadan devam" (`SessionSummary.sight`).
+  Map `SightCard` (`[data-node="sight"]`), screen `sight` (practice per level), `profile.sight` (merged in the
+  cloud), badge Gözü Pek Okuyucu (7 days).
+- `npm run piano` plays the whole Dokunuş unit with velocities and the pedal, the dragon and the daily piece; layout
+  cases `theory-touch`, `touch`, `touch-legato`, `touch-balance`, `touch-pedal`, `dragon`, `sight`.
+
+Next phases (each one's content is reviewed with the owner before it starts, see `docs/PLAN.md`): 19 store release and iOS. The owner asked to **pause after each
 phase**: check the plan against the code, test, report with suggestions, and wait for the go.
 
 ## Testing in a real browser

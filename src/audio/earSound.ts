@@ -49,13 +49,17 @@ export function soundNote(midi: number, ms: number, velocity = 0.75): () => void
     pianoAttack(midi, velocity)
     return gameTimeout(() => pianoRelease(midi), ms)
   }
-  synthNote(midi, ms / 1000)
+  synthNote(midi, ms / 1000, 0.24 * velocity)
   return () => undefined
 }
 
 export interface SoundPart {
   notes: number[]
   together?: boolean
+  /** Dokunuş: how hard each note is struck (one for all, or one per note), 0..1. */
+  velocity?: number | number[]
+  /** Dokunuş: how long each note sounds, as a share of its time (0.3 staccato, 1.1 legato). */
+  hold?: number
 }
 
 export const NOTE_MS = 650
@@ -74,18 +78,20 @@ export function playParts(
   let at = 0
   parts.forEach((part, i) => {
     const steps = part.together ? [part.notes] : part.notes.map((n) => [n])
-    for (const step of steps) {
-      const hold = part.together ? noteMs * 1.8 : noteMs * 0.9
+    steps.forEach((step, k) => {
+      const hold = part.hold ? noteMs * part.hold : part.together ? noteMs * 1.8 : noteMs * 0.9
+      const v = part.velocity
+      const velocity = Array.isArray(v) ? (v[k] ?? 0.75) : (v ?? (part.together ? 0.6 : 0.75))
       cancels.push(
         gameTimeout(() => {
           for (const midi of step) {
-            cancels.push(soundNote(midi, hold, part.together ? 0.6 : 0.75))
+            cancels.push(soundNote(midi, hold, velocity))
             onNote?.(i, midi)
           }
         }, at),
       )
       at += part.together ? noteMs * 2 : noteMs
-    }
+    })
     if (i < parts.length - 1) at += PART_GAP_MS
   })
   return { ms: at, cancel: () => cancels.forEach((c) => c()) }

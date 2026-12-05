@@ -17,8 +17,8 @@ describe('key units', () => {
     expect(KEYS.map((k) => k.major)).toEqual(['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb', 'E', 'Ab', 'B', 'Db', 'F#'])
     expect(KEYS.map((k) => signatureOf(k.major).count)).toEqual([0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6])
     expect(KEY_UNITS.map((u) => u.requires)).toEqual(['chords', ...KEY_UNITS.slice(0, -1).map((u) => u.id)])
-    expect(KEY_UNITS[0].title).toBe('Ünite 10: Do Majör ve La Minör')
-    expect(KEY_UNITS[11].title).toBe('Ünite 21: Fa# Majör ve Re# Minör')
+    expect(KEY_UNITS[0].title).toBe('Ünite 11: Do Majör ve La Minör')
+    expect(KEY_UNITS[11].title).toBe('Ünite 22: Fa# Majör ve Re# Minör')
   })
 
   it('names the key signature in the order it is written', () => {

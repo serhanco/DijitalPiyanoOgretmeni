@@ -194,6 +194,255 @@ check(!/erken bıraktın/.test(held.card), 'Yankı with pedal: taps held by the 
 check(/tanesini süresi kadar tuttun/.test(held.card), 'Yankı with pedal: no hold line on the results')
 await page.screenshot({ path: `${out}/results-pedal.png`, fullPage: true })
 
+// ---- Faz 18b: Dokunuş, Uyuyan Ejderha, Günün Deşifresi on the fake Clavinova ----
+
+/** Open a map lesson by its title. */
+async function openLesson(title) {
+  await page.goto(url)
+  await page.waitForSelector('.home')
+  await page.getByRole('button', { name: title, exact: true }).first().click({ force: true })
+  await page.locator('.lesson-peek-go').click()
+}
+
+/** Leave the results (a level-up or a new badge may cover them). */
+async function results() {
+  await page.waitForSelector('.results', { timeout: 30000 })
+  await page.waitForTimeout(500)
+  while (await page.locator('.overlay .btn').count()) {
+    await page.locator('.overlay .btn').first().click()
+    await page.waitForTimeout(200)
+  }
+  return page.textContent('.results')
+}
+
+/**
+ * Play the Dokunuş lesson on screen: `how(step, i)` gives each step's velocity (0–127), how long its keys are held,
+ * the time to the next step and pedal moves relative to the step's press ({ at, down }).
+ */
+async function playTouch(how) {
+  await page.waitForFunction(() => window.__dpoTouch)
+  const steps = await page.evaluate(() =>
+    window.__dpoTouch.steps.map((s) => ({
+      keys: s.notes.map((n) => n.midi),
+      dyn: s.dyn ?? null,
+      hairpin: s.hairpin ?? null,
+      art: s.art ?? null,
+      pedal: s.pedal ?? null,
+      balance: !!s.balance,
+      clefs: s.notes.map((n) => n.clef),
+    })),
+  )
+  const plan = steps.map((s, i) => ({ ...s, ...how(s, i, steps) }))
+  const ms = await page.evaluate((plan) => {
+    const fake = window.__fakeMidi
+    let at = 0
+    for (const s of plan) {
+      const t = at
+      s.keys.forEach((k, j) => {
+        const v = Array.isArray(s.velocity) ? s.velocity[j] : s.velocity
+        setTimeout(() => fake([0x90, k, v]), t + j * 8)
+        setTimeout(() => fake([0x80, k, 0]), t + s.hold)
+      })
+      for (const p of s.pedals ?? []) setTimeout(() => fake([0xb0, 64, p.down ? 127 : 0]), t + p.at)
+      at += s.next
+    }
+    return at
+  }, plan)
+  await page.waitForTimeout(ms + 200)
+  return results()
+}
+
+const SOFT = { p: 22, mp: 50, mf: 80, f: 118 }
+
+// The first dynamics lesson asks for the keyboard's softest and loudest strokes.
+await openLesson('p ve f')
+await page.waitForSelector('[data-calibration="soft"]')
+await page.screenshot({ path: `${out}/touch-calibration.png` })
+for (const v of [18, 20, 22]) {
+  await midi([0x90, 60, v])
+  await midi([0x80, 60, 0])
+}
+await page.waitForSelector('[data-calibration="loud"]')
+for (const v of [112, 118, 120]) {
+  await midi([0x90, 60, v])
+  await midi([0x80, 60, 0])
+}
+await page.waitForSelector('.game.touch')
+const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('dpo-settings')).state.touchRange)
+check(saved?.['Digital Piano']?.loud > 0.8, `Dokunuş: the range was not saved per keyboard: ${JSON.stringify(saved)}`)
+await page.waitForTimeout(400)
+await page.screenshot({ path: `${out}/touch-pf.png` })
+let card = await playTouch((s) => ({ velocity: SOFT[s.dyn], hold: 250, next: 450 }))
+check(/Dokunuş/.test(card), 'p ve f: no Dokunuş card')
+check((await page.locator('.touch-card[data-measured]').count()) === 1, 'p ve f: strength not measured')
+check(/p: hafif çalmak/.test(card) && /f: güçlü çalmak/.test(card), 'p ve f: no topics for p and f')
+await page.screenshot({ path: `${out}/touch-pf-results.png`, fullPage: true })
+// Everything at the same middling strength: the report says what to change.
+await page.getByText('Tekrar oyna').click()
+card = await playTouch(() => ({ velocity: 70, hold: 250, next: 450 }))
+check(/daha (hafif|güçlü) bas/.test(card), `p ve f, all mf: no strength tips: ${card.slice(0, 300)}`)
+
+// Crescendo: each stroke louder than the one before.
+await openLesson('Crescendo ve Decrescendo')
+let level = 0
+card = await playTouch((s) => {
+  // Each step 15 louder (crescendo) or softer (decrescendo) than the one before.
+  level = s.dyn ? SOFT[s.dyn] : level + (s.hairpin === 'cresc' ? 15 : -15)
+  return { velocity: Math.max(10, Math.min(125, level)), hold: 250, next: 420 }
+})
+check(/Crescendo/.test(card), 'Crescendo: no topic')
+check(
+  !(await page.locator('.touch-tips li', { hasText: 'Crescendo' }).count()),
+  'Crescendo: a rising run was called wrong',
+)
+
+// The melody over its accompaniment.
+await openLesson('Melodi ve Eşlik')
+card = await playTouch((s) => ({
+  velocity: s.clefs.map((c) => (c === 'bass' ? 40 : 100)),
+  hold: 300,
+  next: 450,
+}))
+check(/Melodi güçlü, eşlik hafif/.test(card), 'Balance: no topic')
+check(!/eşliği daha hafif/.test(card), 'Balance: a loud melody was called wrong')
+
+// Legato: the next key goes down 20 ms before the last one comes up.
+await openLesson('Legato')
+card = await playTouch((s, i, all) => ({
+  velocity: 70,
+  // A key struck again has to come up first.
+  hold: all[i + 1]?.keys[0] === s.keys[0] ? 300 : 420,
+  next: 400,
+}))
+check(/Legato \(bağlı çalmak\)/.test(card), 'Legato: no topic')
+check(!/boşluk kaldı|üst üste/.test(card), 'Legato: a joined line was called gapped')
+await page.screenshot({ path: `${out}/touch-legato-results.png`, fullPage: true })
+
+// Staccato: short taps.
+await openLesson('Staccato')
+card = await playTouch(() => ({ velocity: 70, hold: 110, next: 380 }))
+check(/Staccato \(kesik çalmak\)/.test(card), 'Staccato: no topic')
+check(!/zıplar gibi/.test(card), 'Staccato: short taps were called long')
+
+// Direct pedal: down with the chord, up before the next one.
+await openLesson('Doğrudan Pedal')
+card = await playTouch(() => ({
+  velocity: 70,
+  hold: 500,
+  next: 800,
+  pedals: [
+    { at: 30, down: true },
+    { at: 700, down: false },
+  ],
+}))
+check(/Doğrudan pedal/.test(card), 'Direct pedal: no topic')
+check(!/Pedala tuşlarla|pedalı kaldır/.test(card), `Direct pedal: right pedalling called wrong: ${card.slice(0, 400)}`)
+
+// Legato pedal: lifted as the new chord comes, pressed again right after.
+await openLesson('Bağlı Pedal')
+await page.waitForFunction(() => window.__dpoTouch)
+await page.screenshot({ path: `${out}/touch-pedal.png` })
+card = await playTouch((s) => ({
+  velocity: 70,
+  hold: 600,
+  next: 900,
+  pedals:
+    s.pedal === 'catch'
+      ? [{ at: 150, down: true }]
+      : [
+          { at: 40, down: false },
+          { at: 220, down: true },
+        ],
+}))
+check(/Bağlı pedal/.test(card), 'Legato pedal: no topic')
+check(
+  !/Pedalı (geç|erken)|kaldırmadın|yeniden bas/.test(card),
+  `Legato pedal: clean changes called wrong: ${card.slice(0, 400)}`,
+)
+// Now late: lifted 600 ms after each chord.
+await page.getByText('Tekrar oyna').click()
+card = await playTouch((s) => ({
+  velocity: 70,
+  hold: 600,
+  next: 900,
+  pedals:
+    s.pedal === 'catch'
+      ? [{ at: 150, down: true }]
+      : [
+          { at: 600, down: false },
+          { at: 700, down: true },
+        ],
+}))
+check(/Pedalı geç kaldırdın/.test(card), 'Legato pedal: a late lift was not called late')
+await page.screenshot({ path: `${out}/touch-pedal-results.png`, fullPage: true })
+
+// Uyuyan Ejderha: soft on p, a gong on f; then three hard strokes on p wake the dragon.
+await openLesson('Uyuyan Ejderha')
+await page.waitForFunction(() => window.__dpoDragon)
+await page.waitForTimeout(300)
+await page.screenshot({ path: `${out}/dragon.png` })
+const playDragon = (loud) =>
+  page.evaluate(async (loud) => {
+    const g = window.__dpoDragon
+    const fake = window.__fakeMidi
+    while (!g.done) {
+      const r = g.current
+      const v = loud ? 118 : r.dyn === 'p' ? 22 : 118
+      fake([0x90, r.midi, v])
+      fake([0x80, r.midi, 0])
+      await new Promise((ok) => setTimeout(ok, 150))
+    }
+    return { wakes: g.wakes, gongs: g.gongs }
+  }, loud)
+const calm = await playDragon(false)
+check(calm.wakes === 0 && calm.gongs > 0, `Dragon: soft and loud strokes: ${JSON.stringify(calm)}`)
+card = await results()
+check(/Fısıltı Ustası/.test(card), 'Dragon: no Fısıltı Ustası badge after a calm run')
+await page.screenshot({ path: `${out}/dragon-results.png`, fullPage: true })
+await page.getByText('Tekrar oyna').click()
+await page.waitForFunction(() => window.__dpoDragon && window.__dpoDragon.position === 0)
+const loudRun = await playDragon(true)
+check(loudRun.wakes > 0, 'Dragon: loud strokes on p never woke it')
+
+// Günün Deşifresi: ten seconds to look, then the piece on the metronome.
+await page.goto(url)
+await page.waitForSelector('[data-node="sight"]')
+check((await page.getAttribute('[data-node="sight"]', 'data-level')) === '1', 'Deşifre: does not start at level 1')
+await page.click('[data-sight-daily]')
+await page.waitForSelector('[data-sight-preview]')
+await page.screenshot({ path: `${out}/sight-preview.png` })
+await page.click('[data-sight-ready]')
+await page.waitForSelector('.beat-start')
+await page.click('.beat-start')
+await page.waitForFunction(() => window.__dpoBeat)
+const sightMs = await page.evaluate(() => {
+  const t = window.__dpoBeat
+  const fake = window.__fakeMidi
+  for (const r of t.records) {
+    if (r.rest || r.demo) continue
+    const len = (r.end ?? r.dueAt + t.beatMs) - r.dueAt
+    setTimeout(() => fake([0x90, r.target, 80]), r.dueAt - performance.now())
+    setTimeout(() => fake([0x80, r.target, 0]), r.dueAt - performance.now() + Math.max(120, len * 0.85))
+  }
+  return t.endAt - performance.now()
+})
+await page.waitForTimeout(Math.max(0, sightMs))
+card = await results()
+check(/Deşifre/.test(card) && /Akış/.test(card), 'Deşifre: no result card')
+check(/Akışı bozmadan devam/.test(card), 'Deşifre: no flow topic')
+await page.screenshot({ path: `${out}/sight-results.png`, fullPage: true })
+const sightSaved = await page.evaluate(
+  () =>
+    new Promise((ok) => {
+      const req = indexedDB.open('dijital-piyano')
+      req.onsuccess = () => {
+        const get = req.result.transaction('kv').objectStore('kv').get('profile')
+        get.onsuccess = () => ok(JSON.parse(get.result.value).state.sight)
+      }
+    }),
+)
+check(sightSaved?.days === 1, `Deşifre: the day was not counted: ${JSON.stringify(sightSaved)}`)
+
 // Offline: once the service worker controls the page, the app opens without network.
 await page.goto(url)
 await page.evaluate(() => navigator.serviceWorker.ready)

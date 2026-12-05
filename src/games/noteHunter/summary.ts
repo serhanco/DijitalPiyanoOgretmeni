@@ -1,5 +1,6 @@
 // Turns a finished session into the report shown on the results screen.
 
+import type { TouchSummary } from '../touch/report'
 import type { Ghost } from '../../progress/ghost'
 import {
   type Clef,
@@ -18,6 +19,7 @@ import type { EarSummary } from '../ear/session'
 import type { MemorySummary } from '../memory/engine'
 import type { ScaleSummary } from '../scales/steps'
 import type { BossSummary } from '../boss/report'
+import type { PlacementSummary } from '../../progress/placement'
 import type { SongSummary } from '../songs/report'
 import type { CardResult } from '../../progress/srs'
 import type { MixSummary } from '../../progress/mix'
@@ -96,6 +98,12 @@ export interface SessionSummary {
   duet?: DuetSummary
   /** İpucu parıltısı: the notes found after their key glowed (not counted as first-try answers). */
   hinted?: { count: number; notes: number[] }
+  /** Yerleştirme sınavı: each section's verdict and the lessons opened. */
+  placement?: PlacementSummary
+  /** Dokunuş: the strength of each stroke against its mark and the touch tips. */
+  touch?: TouchSummary
+  /** Günün Deşifresi: notes kept going (not missed) and the longest clean run. */
+  sight?: { level: number; total: number; kept: number; flow: number; longestRun: number }
 }
 
 export interface ArcadeStats {

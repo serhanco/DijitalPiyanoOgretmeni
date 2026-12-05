@@ -208,6 +208,32 @@ const CASES = [
     // The mix card's button starts it at once (no lesson card).
     direct: true,
   },
+  // Dokunuş (phase 18b): the signs card, a dynamics lesson and two-hand passages with marks under the notes,
+  // Uyuyan Ejderha. Without a MIDI keyboard they open on the piano gate first ("Yine de ekranla dene").
+  { id: 'theory-touch', name: 'Dokunuş kartları', title: 'Hafif ve Güçlü', drive: 'theory', area: '.theory-card' },
+  { id: 'touch', name: 'Dokunuş (p ve f)', title: 'p ve f', drive: 'touch', area: '.touch-wrap' },
+  { id: 'touch-legato', name: 'Legato', title: 'Legato', drive: 'touch', area: '.touch-wrap' },
+  { id: 'touch-balance', name: 'Melodi ve eşlik', title: 'Melodi ve Eşlik', drive: 'touch', area: '.touch-wrap' },
+  { id: 'touch-pedal', name: 'Pedallı şarkı', title: 'Pedallı Şarkı', drive: 'touch', area: '.touch-wrap' },
+  // The cave above the staff is part of the game: the staff alone may be smaller.
+  {
+    id: 'dragon',
+    name: 'Uyuyan Ejderha',
+    title: 'Uyuyan Ejderha',
+    drive: 'dragon',
+    area: '.melody-wrap',
+    minShare: 0.2,
+  },
+  // Günün Deşifresi: the look before the start, then the piece on the metronome from the score.
+  {
+    id: 'sight',
+    name: 'Günün Deşifresi',
+    title: 'Günün Deşifresi’ni çal',
+    drive: 'sight',
+    area: '.beat-field',
+    direct: true,
+    noReturn: true,
+  },
 ].filter((c) => !process.env.LAYOUT_ONLY || process.env.LAYOUT_ONLY.split(',').includes(c.id))
 
 /** Smallest white key the keyboard may draw (MIN_WHITE_KEY_PX in PianoKeyboard). */
@@ -1002,6 +1028,47 @@ const DRIVERS = {
     }
     return [await shot()]
   },
+  async touch(page, shot) {
+    const checks = []
+    if (
+      await page
+        .waitForSelector('[data-piano-gate], .touch-wrap .staff svg')
+        .then((el) => el.getAttribute('data-piano-gate'))
+    ) {
+      checks.push(await shot('hazir', '.touch-gate-card'))
+      await page.click('[data-gate-try]')
+    }
+    await page.waitForSelector('.touch-wrap .staff svg')
+    for (let i = 0; i < 4; i++) {
+      const pending = await page.getAttribute('.touch-wrap', 'data-pending')
+      if (pending) await press(page, pending.split(' ').map(Number), 25)
+      await page.waitForTimeout(200)
+    }
+    checks.push(await shot())
+    return checks
+  },
+  async dragon(page, shot) {
+    const checks = []
+    await page.waitForSelector('[data-piano-gate]')
+    checks.push(await shot('hazir', '.touch-gate-card'))
+    await page.click('[data-gate-try]')
+    await page.waitForSelector('.dragon .staff svg')
+    for (let i = 0; i < 3; i++) {
+      const pending = await page.getAttribute('.dragon .melody-wrap', 'data-pending')
+      if (pending) await press(page, pending.split(' ').map(Number))
+      await page.waitForTimeout(250)
+    }
+    checks.push(await shot())
+    return checks
+  },
+  async sight(page, shot) {
+    await page.waitForSelector('[data-sight-preview]')
+    await page.waitForTimeout(300)
+    const checks = [await shot('hazir-bak', '.sight-preview')]
+    await page.click('[data-sight-ready]')
+    checks.push(...(await DRIVERS.beat(page, shot)))
+    return checks
+  },
   async melody(page, shot) {
     await page.waitForSelector('.melody-wrap .staff svg')
     for (let i = 0; i < 5; i++) {
@@ -1402,7 +1469,7 @@ async function runViewport(vp) {
         const file = `${c.id}${suffix ? `-${suffix}` : ''}`
         await snap(file)
         // Before the lesson starts (ready cards, the boss stage) only the page itself is checked.
-        const play = suffix !== 'hazir' && !suffix.startsWith('arena')
+        const play = !suffix.startsWith('hazir') && !suffix.startsWith('arena')
         // Theory cards have no keyboard; the quiz has one only for "press the key" questions.
         const keyboard = c.keyboard ?? c.drive !== 'theory'
         const minShare = c.minShare ?? MIN_AREA_SHARE
@@ -1422,10 +1489,10 @@ async function runViewport(vp) {
         entry.checks.push({ name: `${c.id}-donus`, ...(await page.evaluate(etudePlace, c.etude)) })
         await page.getByLabel('Haritaya dön').click()
         await settle(page)
-      } else {
+      } else if (!c.noReturn) {
         await settle(page)
         entry.checks.push({ name: `${c.id}-donus`, ...(await page.evaluate(mapPlace, c.title)) })
-      }
+      } else await settle(page)
     } catch (e) {
       entry.checks.push({ name: 'çalıştırma', errors: [`Ders oynanamadı: ${e.message.split('\n')[0]}`], warnings: [] })
       await snap(`${c.id}-hata`)
