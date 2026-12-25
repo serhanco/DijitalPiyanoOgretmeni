@@ -31,6 +31,7 @@ beforeEach(async () => {
     ghosts: {},
     costume: null,
     social: { pairWeek: null, medalWeek: null },
+    placed: {},
   })
   await Promise.all([db.sessions.clear(), db.noteStats.clear(), db.review.clear()])
 })
@@ -84,6 +85,27 @@ describe('completeLesson', () => {
     const s = useProfile.getState()
     expect(s.lessonsCompleted).toBe(0)
     expect(s.lessons['treble-1'].bestStars).toBe(0)
+  })
+})
+
+describe('Yerleştirme sınavı', () => {
+  it('opens lessons without stars and pays a fixed reward', () => {
+    useProfile.getState().place(['treble-1', 'treble-2'], new Date(2026, 11, 5))
+    useProfile.getState().place(['treble-2', 'treble-train-1'], new Date(2026, 11, 6))
+    const { placed, lessons } = useProfile.getState()
+    expect(Object.keys(placed)).toEqual(['treble-1', 'treble-2', 'treble-train-1'])
+    expect(placed['treble-2']).toBe(new Date(2026, 11, 5).getTime())
+    expect(lessons['treble-1']).toBeUndefined()
+    const reward = useProfile.getState().completeLesson({
+      ...outcome,
+      lessonId: 'placement',
+      firstTry: 60,
+      total: 70,
+      placement: true,
+      kind: 'placement',
+    })
+    expect(reward.lessonXp).toBe(20)
+    expect(useProfile.getState().lessons.placement).toBeUndefined()
   })
 })
 

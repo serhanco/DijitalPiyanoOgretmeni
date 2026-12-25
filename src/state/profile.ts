@@ -19,9 +19,18 @@ import {
   xpFor,
   type XpLine,
 } from '../progress/gamification'
-import { BOSS_LESSON_IDS, KEY_UNITS, questEligible, REVIEW_LESSON_ID, unitDone } from '../progress/curriculum'
+import {
+  BOSS_LESSON_IDS,
+  KEY_UNITS,
+  openStars,
+  questEligible,
+  REVIEW_LESSON_ID,
+  unitDone,
+} from '../progress/curriculum'
+import { PLACEMENT_LESSON_ID } from '../progress/placement'
 import { nextPace, PACE_KINDS } from '../progress/adaptive'
 import { MIX_LESSON_ID, MIX_XP } from '../progress/mix'
+import { NEW_SIGHT, nextSight, SIGHT_DAILY_ID, type SightProgress } from '../games/sight/lessons'
 import { isSalonId, nextRecord, type SalonRecord } from '../games/salon/salon'
 import { type Costume, type CostumeId, newCostumes } from '../progress/wardrobe'
 import { beatsGhost, type Ghost } from '../progress/ghost'
@@ -67,10 +76,12 @@ export interface Reward {
   costumes?: Costume[]
   /** Hayalet: the ghost's score this run raced, and whether the run beat it. */
   ghost?: { before: number; beaten: boolean }
+  /** Günün Deşifresi: the level before and after, the good days and whether today's play counted. */
+  sight?: { from: number; to: number; good: number; counted: boolean }
 }
 
 /** Lessons that change every time keep no stars. */
-const UNSCORED = [REVIEW_LESSON_ID, MIX_LESSON_ID]
+const UNSCORED = [REVIEW_LESSON_ID, MIX_LESSON_ID, PLACEMENT_LESSON_ID, SIGHT_DAILY_ID]
 
 interface ProfileState {
   totalXp: number
@@ -97,6 +108,12 @@ interface ProfileState {
   costume: CostumeId | null
   /** Arkadaşlar: the week whose shared quest chest and league medal were given. */
   social: { pairWeek: string | null; medalWeek: string | null }
+  /** Yerleştirme sınavı: the lessons it opened (lesson id → when), passed for the unlock rules but without stars. */
+  placed: Record<string, number>
+  /** Günün Deşifresi: the level and the good days towards the next one. */
+  sight: SightProgress
+  /** Opens lessons after a placement test; lessons opened before keep their date. */
+  place: (lessonIds: string[], now?: Date) => void
   /**
    * A friends reward (the shared quest's chest, last week's league medal), once per week: adds the XP to the
    * total and today's XP and gives the badge. False when it was given already.
@@ -146,12 +163,19 @@ export const useProfile = create<ProfileState>()(
       weekly: null,
       pace: {},
       mixDay: null,
+      sight: NEW_SIGHT,
       weekSeen: null,
       salon: {},
       ghosts: {},
       costume: null,
       social: { pairWeek: null, medalWeek: null },
+      placed: {},
 
+      place(lessonIds, now = new Date()) {
+        const placed = { ...get().placed }
+        for (const id of lessonIds) placed[id] ??= now.getTime()
+        set({ placed })
+      },
       socialReward(kind, week, xp, badge, now = new Date()) {
         const s = get()
         const field = kind === 'pair' ? 'pairWeek' : 'medalWeek'
@@ -183,7 +207,7 @@ export const useProfile = create<ProfileState>()(
           return
         }
         const s = get()
-        const eligible = questEligible((id) => s.lessons[id]?.bestStars ?? 0)
+        const eligible = questEligible(openStars((id) => s.lessons[id]?.bestStars ?? 0, s.placed))
         const quests = dailyFor(s.quests, dayKey(now), eligible)
         const weekly = weeklyFor(s.weekly, weekKey(now), eligible)
         if (quests !== s.quests || weekly !== s.weekly) set({ quests, weekly })
@@ -197,6 +221,11 @@ export const useProfile = create<ProfileState>()(
           outcome.lessonId === MIX_LESSON_ID && !outcome.failed && outcome.total > 0 && s.mixDay !== today
         const lessonLines = [...xpFor(outcome), ...(mixBonus ? [{ label: 'Günün karışımı', xp: MIX_XP }] : [])]
         const lessonXp = sumXp(lessonLines)
+
+        const sightBefore = s.sight ?? NEW_SIGHT
+        const sightNext = outcome.sight?.daily
+          ? nextSight(sightBefore, outcome.accuracy, outcome.failed, today)
+          : sightBefore
 
         const streak = extendStreak(s.streak, today)
         const dailyBefore = s.daily.day === today ? s.daily.xp : 0
@@ -216,7 +245,7 @@ export const useProfile = create<ProfileState>()(
         const lessonsCompleted = s.lessonsCompleted + (outcome.failed ? 0 : 1)
 
         // Quests are picked for what was open before this lesson.
-        const eligible = questEligible((id) => s.lessons[id]?.bestStars ?? 0)
+        const eligible = questEligible(openStars((id) => s.lessons[id]?.bestStars ?? 0, s.placed))
         const q = advanceQuests(dailyFor(s.quests, today, eligible), weeklyFor(s.weekly, weekKey(now), eligible), {
           outcome,
           kind: outcome.kind ?? 'drill',
@@ -248,6 +277,7 @@ export const useProfile = create<ProfileState>()(
             bossCount: BOSS_LESSON_IDS.length,
             weeklyDone: q.weeklyDone,
             keyUnitsDone: KEY_UNITS.filter((u) => unitDone(u.id, (id) => lessons[id]?.bestStars ?? 0)).map((u) => u.id),
+            sightDays: sightNext.days,
             etudeLevelsDone: ETUDE_LEVELS.filter((l) =>
               l.lessons.every((x) => (lessons[x.id]?.bestStars ?? 0) >= 1),
             ).map((l) => l.level),
@@ -280,6 +310,7 @@ export const useProfile = create<ProfileState>()(
             ...(ghostKept && { ghosts: { ...s.ghosts, [outcome.lessonId]: outcome.ghost! } }),
             ...(salonNext && { salon: { ...s.salon, [outcome.lessonId]: salonNext.record } }),
             ...(mixBonus && { mixDay: today }),
+            ...(sightNext !== sightBefore && { sight: sightNext }),
             totalXp,
             streak,
             daily: { day: today, xp: dailyXp },
@@ -305,6 +336,14 @@ export const useProfile = create<ProfileState>()(
           lessonXp,
           quests: { steps: q.steps, chestOpened: q.chestOpened, weeklyDone: q.weeklyDone },
           ...(paceAfter !== paceBefore && { pace: { from: paceBefore, to: paceAfter } }),
+          ...(outcome.sight?.daily && {
+            sight: {
+              from: sightBefore.level,
+              to: sightNext.level,
+              good: sightNext.good,
+              counted: sightNext !== sightBefore,
+            },
+          }),
           ...(costumes.length && { costumes }),
           ...(ghostBefore && outcome.ghost && { ghost: { before: ghostBefore.score, beaten: ghostKept } }),
           ...(salonNext &&
@@ -334,6 +373,7 @@ export const useProfile = create<ProfileState>()(
         setCostume: _k,
         socialReward: _r,
         giveBadge: _g,
+        place: _p,
         ...data
       }) => data,
     },

@@ -16,21 +16,21 @@ import type { ScoreSource } from './score'
 const ACC_TEXT: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: '', 1: '#', 2: '##' }
 
 /** "F#4:3" */
-const noteText = (n: SpelledNote, finger?: number) =>
+export const noteText = (n: SpelledNote, finger?: number) =>
   `${n.letter.toUpperCase()}${ACC_TEXT[n.acc]}${n.octave}${finger ? `:${finger}` : ''}`
 
 /** "F#4:3/16" */
 const token = (n: SpelledNote, length: string, finger?: number) => `${noteText(n, finger)}/${length}`
 
 /** The scale around the tonic in `octave`: `at(0)` is the tonic, `at(-1)` the note below it, up to three octaves higher. */
-function degrees(tonic: string, type: ScaleType, octave: number): (degree: number) => SpelledNote {
+export function degrees(tonic: string, type: ScaleType, octave: number): (degree: number) => SpelledNote {
   const t = parseTonic(tonic)
   const notes = [-1, 0, 1, 2].flatMap((o) => scaleOctave(t, type, octave + o).slice(0, 7))
   return (degree) => notes[degree + 7]
 }
 
 /** The key signature name the score uses: "G", "Bb", "Am". */
-const keyName = (tonic: string, type: ScaleType) => `${tonic}${type === 'major' ? '' : 'm'}`
+export const keyName = (tonic: string, type: ScaleType) => `${tonic}${type === 'major' ? '' : 'm'}`
 
 /**
  * A staff's bars with the other clef where a bar lies mostly on the other side

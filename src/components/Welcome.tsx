@@ -13,6 +13,11 @@ const KEYBOARDS: { id: Keyboard; icon: string; title: string; text: string }[] =
   { id: 'screen', icon: '📱', title: 'Ekran klavyesi', text: 'Şimdilik ekrandan ya da bilgisayar tuşlarıyla' },
 ]
 
+const LEVELS: { id: 'new' | 'some'; icon: string; title: string; text: string }[] = [
+  { id: 'new', icon: '🌱', title: 'Sıfırdan başlıyorum', text: 'Klavyeyi ve notaları en baştan öğrenelim' },
+  { id: 'some', icon: '⤳', title: 'Biraz biliyorum', text: 'Kısa bir yerleştirme sınavı, bildiklerini atla' },
+]
+
 const GOALS = [
   { xp: 10, name: 'Rahat', text: '1 kısa ders' },
   { xp: 20, name: 'Normal', text: '2 ders' },
@@ -21,22 +26,24 @@ const GOALS = [
 ]
 
 interface Props {
-  onDone: () => void
+  /** `placement`: the learner said "biraz biliyorum", so the placement test starts. */
+  onDone: (placement: boolean) => void
 }
 
 /** First launch: Notiş says hello, asks about the keyboard and the daily goal, then the map opens. */
 export function Welcome({ onDone }: Props) {
   const [step, setStep] = useState(0)
   const [keyboard, setKeyboard] = useState<Keyboard | null>(null)
+  const [level, setLevel] = useState<'new' | 'some'>('new')
   const { dailyGoal, setDailyGoal } = useProfile()
   const set = useSettings((s) => s.set)
   const connect = useMidi((s) => s.connect)
   const status = useMidi((s) => s.status)
-  const steps = 3
+  const steps = 4
 
-  const finish = () => {
+  const finish = (placement = false) => {
     markWelcomed()
-    onDone()
+    onDone(placement)
   }
 
   const pickKeyboard = (k: Keyboard) => {
@@ -52,7 +59,7 @@ export function Welcome({ onDone }: Props) {
     say = 'Merhaba, ben Notiş! Sana piyano çalmayı oyunlarla öğreteceğim.'
     body = (
       <p className="welcome-text">
-        Notaları okumayı, ritmi, gamları ve akorları küçük derslerle ve mini oyunlarla öğreneceksin. Önce iki kısa soru
+        Notaları okumayı, ritmi, gamları ve akorları küçük derslerle ve mini oyunlarla öğreneceksin. Önce üç kısa soru
         soracağım.
       </p>
     )
@@ -91,6 +98,31 @@ export function Welcome({ onDone }: Props) {
           </button>
         )}
       </>
+    )
+  } else if (step === 2) {
+    mood = 'think'
+    say = 'Piyanoda nerdesin?'
+    body = (
+      <div className="welcome-options" role="radiogroup" aria-label="Seviye">
+        {LEVELS.map((l) => (
+          <button
+            key={l.id}
+            className={`welcome-option ${level === l.id ? 'on' : ''}`}
+            role="radio"
+            aria-checked={level === l.id}
+            data-welcome-level={l.id}
+            onClick={() => setLevel(l.id)}
+          >
+            <span className="welcome-option-icon" aria-hidden>
+              {l.icon}
+            </span>
+            <span>
+              <b>{l.title}</b>
+              <span className="muted">{l.text}</span>
+            </span>
+          </button>
+        ))}
+      </div>
     )
   } else {
     say = 'Günde ne kadar çalışmak istersin?'
@@ -135,11 +167,11 @@ export function Welcome({ onDone }: Props) {
         </div>
         {body}
         <div className="welcome-actions">
-          <button className="btn welcome-next" onClick={() => (last ? finish() : setStep(step + 1))}>
-            {last ? 'Haritaya geç' : step === 0 ? 'Tanıştık!' : 'Devam'}
+          <button className="btn welcome-next" onClick={() => (last ? finish(level === 'some') : setStep(step + 1))}>
+            {last ? (level === 'some' ? 'Sınava başla' : 'Haritaya geç') : step === 0 ? 'Tanıştık!' : 'Devam'}
           </button>
           {!last && (
-            <button className="link welcome-skip" onClick={finish}>
+            <button className="link welcome-skip" onClick={() => finish()}>
               Şimdilik geç
             </button>
           )}

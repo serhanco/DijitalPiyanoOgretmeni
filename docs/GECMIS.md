@@ -118,7 +118,8 @@ Sohbet boyunca eklenen istekler (2026-10-07):
 | 2026-10-22 | Faz 15b: Kitaplık 8 seviye, 106 ders: beş parmak pozisyonu (kuralla), Hanon 1–10 (kuralla, her tona; ton ünitelerine birer ders), Burgmüller Op. 100'den 11 etüt, Çaykovski Çocuk Albümü'nden 3 parça, Czerny Op. 840, Kuhlau Andante; 4 rozet                                                                                                              | dal `claude/project-thread-vn0hlf`     |
 | 2026-10-22 | Faz 16a: elle karanlık mod (Ayarlar → Görünüm: Sistem / Açık / Koyu), haritada ve Etüt Kitaplığı'nda art arda bitmiş 3+ dersi tek kapsüle katlama, emoji yerine Notiş çizgisinde kendi simge setimiz (27 ders türü, harita kartları, üst çubuk)                                                                                                             | PR #48                                 |
 | 2026-10-22 | Faz 16b: her ünitenin manzarası (14 manzara, 33 süs; ton üniteleri tek balon yolculuğu, üç tonda bir yeni manzara, balonda ton tabelası), haritada sıradaki dersin yanında Notiş, ünite bitince kutlama, ekran geçişleri, 1 saniyeden kısa açılış animasyonu, düğme zıplaması ve tık sesi, seviye çubuğu                                                    | PR #48                                 |
-| 2026-10-23 | Faz 17: isteğe bağlı hesap (Google ya da e-posta kodu) ve Supabase'de bulut eşitleme (iki cihazın ilerlemesi birleşir), hesabı silme ve gizlilik metni; davet koduyla arkadaşlar, haftalık arkadaş ligi, ortak görev, haberler ve alkış, Salon'da hayalet düellosu, Android seri hatırlatması; açılışta ilerlemenin boş profille ezilmesi hatası düzeltildi | dal `claude/project-thread-fj207v`     |
+| 2026-10-23 | Faz 17: isteğe bağlı hesap (Google ya da e-posta kodu) ve Supabase'de bulut eşitleme (iki cihazın ilerlemesi birleşir), hesabı silme ve gizlilik metni; davet koduyla arkadaşlar, haftalık arkadaş ligi, ortak görev, haberler ve alkış, Salon'da hayalet düellosu, Android seri hatırlatması; açılışta ilerlemenin boş profille ezilmesi hatası düzeltildi | PR #49                                 |
+| 2026-12-04 | Faz 18: yerleştirme sınavı (biraz bilen öğrenci dersleri yıldızsız açar); Ünite 6 Dokunuş (tuş gücü ayarı, p/mp/mf/f, crescendo, el dengesi, legato, staccato, pedal, boss Gürültü Devi), yeni oyun Uyuyan Ejderha, her gün yeni Günün Deşifresi (8 seviye), 4 rozet                                                                                        | dal `claude/project-thread-fj207v`     |
 | 2026-10-07 | Plan genişletildi: gamlar, mini oyun matrisi, 14 faz; devir belgeleri yazıldı                                                                                                                                                                                                                                                                               | `main`                                 |
 
 - **Fa anahtarı ve iki el (Faz 6):** Büyük portede Orta Do ve üst portede yazılan notalar sağ el, alt portedekiler sol
@@ -321,6 +322,13 @@ Sohbet boyunca eklenen istekler (2026-10-07):
   seçiyor ve veritabanına boş bir profil yazıyordu; ekran hemen ardından doğru profili gösterdiği için fark
   edilmiyordu, ama ders oynamadan kapatılan bir açılıştan sonra ilerleme sıfırlanabiliyordu. Artık profil okunmadan
   hiçbir şey yazılmıyor, görevler okumadan sonra seçiliyor.
+
+- **Faz 18 (Yerleştirme ve yeni beceriler):** Plan gözden geçirildi (`/mnt/project-files/faz-18/plan.md`). Serhan
+  "hepsi çok güzel, yapalım" dedi: yerleştirme dersleri açar, yıldız vermez; Dokunuş ayrı bir ünite (İki El'den
+  sonra, sonraki üniteler bir numara kaydı); tuş gücü ya da pedal isteyen dersler ekranla çalanı kilitlemez
+  ("🎹 Piyanoyla", "Şimdilik geç"); Günün Deşifresi haritada kart ve seviye dersleri; yeni oyun Uyuyan Ejderha.
+  Güç her klavyeye göre bir kez ayarlanır (en yumuşak ve en güçlü üç vuruş), çünkü klavyelerin hız eğrileri farklı.
+  Deşifre parçaları kuralla yazılır (iki ölçülük cümleler, adım adım hareket, soru-cevap bitişi), aynı gün aynı parça.
 
 ## Açık konular
 

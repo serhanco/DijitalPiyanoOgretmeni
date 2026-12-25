@@ -1677,6 +1677,176 @@ async function smartLearning() {
   if (await page.$('.week-card')) throw new Error('A closed weekly summary should stay closed this week')
 }
 
+/**
+ * Yerleştirme sınavı on a fresh device: the welcome's "Biraz biliyorum" starts it; the probes are
+ * played right (drills, a rhythm, scales, a chord drill), one is lost (out of hearts) and the others
+ * skipped. The results list each section's verdict, the map shows the opened lessons with ⤳ and
+ * no stars, Notiş waits at the first lesson left, and a reload keeps it all.
+ */
+async function placementFlow() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await ctx.newPage()
+  await p.addInitScript(() => {
+    if (localStorage.getItem('dpo-intro') === null) localStorage.setItem('dpo-intro', 'off')
+    if (localStorage.getItem('dpo-intros') === null) localStorage.setItem('dpo-intros', 'off')
+  })
+  p.setDefaultTimeout(10000)
+  p.on('pageerror', (e) => errors.push(`placement: ${e.message}`))
+  await p.goto(url)
+  await p.waitForSelector('.welcome')
+  await p.click('.welcome-next')
+  await p.click('[data-welcome-keyboard="screen"]')
+  await p.click('.welcome-next')
+  await p.click('[data-welcome-level="some"]')
+  await p.screenshot({ path: `${out}/placement-welcome.png` })
+  await p.click('.welcome-next')
+  const go = (await p.textContent('.welcome-next'))?.trim()
+  if (go !== 'Sınava başla') errors.push(`Welcome's last button says "${go}"`)
+  await p.click('.welcome-next')
+  await p.waitForSelector('[data-placement-go]')
+  // The ear is optional: leave it out.
+  await p.locator('.placement-optional input').uncheck()
+  await p.screenshot({ path: `${out}/placement-intro.png` })
+
+  const plan = {
+    'placement-basics-1': 'play',
+    'placement-treble-1': 'play',
+    'placement-treble-2': 'lose',
+    'placement-bass-1': 'skip',
+    'placement-rhythm-1': 'play',
+    'placement-rhythm-2': 'skip',
+    'placement-rhythm2-1': 'skip',
+    'placement-scales-1': 'play',
+    'placement-scales-2': 'skip',
+    'placement-chords-1': 'play',
+    'placement-chords-2': 'skip',
+  }
+  const asked = []
+  for (let n = 0; n < 20; n++) {
+    await p.waitForFunction(() => window.__dpoPlacement && window.__dpoPlacement.stage !== 'play')
+    const probe = await p.evaluate(() => window.__dpoPlacement.probe)
+    if (!probe) break
+    asked.push(probe)
+    const what = plan[probe] ?? 'skip'
+    if (n > 0 && what === 'skip') {
+      await p.click('[data-placement-skip]')
+      await p.waitForTimeout(200)
+      continue
+    }
+    await p.click(n === 0 ? '[data-placement-go]' : '[data-placement-next]')
+    await playProbe(p, what === 'lose')
+    await p.screenshot({ path: `${out}/placement-probe-${n + 1}.png` })
+    if (n === 1) await p.screenshot({ path: `${out}/placement-between.png` })
+  }
+  const expected = Object.keys(plan)
+  if (asked.join() !== expected.join()) errors.push(`Placement asked ${asked.join(', ')}`)
+  await p.click('[data-placement-done]')
+  await p.waitForSelector('.placement-card')
+  await p.waitForTimeout(900)
+  await p.screenshot({ path: `${out}/placement-results.png`, fullPage: true })
+  const verdicts = await p.$$eval('.placement-sections li', (els) =>
+    Object.fromEntries(els.map((e) => [e.dataset.section, e.dataset.verdict])),
+  )
+  const want = { basics: 'known', treble: 'partial', bass: 'skipped', rhythm: 'partial', rhythm2: 'skipped' }
+  for (const [k, v] of Object.entries(want))
+    if (verdicts[k] !== v) errors.push(`Placement ${k}: ${verdicts[k]}, expected ${v}`)
+  if (await p.$('.results .stars')) errors.push('The placement results show stars')
+  const opened = Number(await p.getAttribute('.placement-card', 'data-opened'))
+  if (!(opened > 30)) errors.push(`Placement opened ${opened} lessons`)
+
+  // The map: placed lessons fold away with ⤳, the next lesson to play has Notiş and BAŞLA.
+  await p.getByText('Derslere dön').click()
+  await p.waitForSelector('.home')
+  await p.waitForTimeout(1500)
+  await p.screenshot({ path: `${out}/placement-map.png` })
+  const check = async (when) => {
+    const state = await p.evaluate(() => ({
+      current: document.querySelector('.node.current')?.closest('[data-node]')?.dataset.node,
+      folds: [...document.querySelectorAll('.fold-capsule[data-placed]')].length,
+      banner: !!document.querySelector('[data-placement-start]'),
+      rhythmOpen: !document.querySelector('[data-node="theory-rhythm-quarter"] .node.locked'),
+    }))
+    if (state.current !== 'treble-3') errors.push(`${when}: the current lesson is ${state.current}, not treble-3`)
+    if (!state.folds) errors.push(`${when}: no fold of placed lessons`)
+    if (state.banner) errors.push(`${when}: Başlangıç still offers the placement test`)
+    if (!state.rhythmOpen) errors.push(`${when}: the rhythm unit is still locked`)
+  }
+  await check('After the test')
+  // Stars stay unearned: the profile's lesson record has none for a placed lesson.
+  const stars = await p.evaluate(async () => {
+    const req = indexedDB.open('dijital-piyano')
+    const db = await new Promise((res) => (req.onsuccess = () => res(req.result)))
+    const row = await new Promise((res) => {
+      const r = db.transaction('kv').objectStore('kv').get('profile')
+      r.onsuccess = () => res(r.result)
+    })
+    const state = JSON.parse(row.value).state
+    return { placed: Object.keys(state.placed).length, treble1: state.lessons['treble-1'] ?? null }
+  })
+  if (!stars.placed || stars.treble1) errors.push(`Placed lessons saved wrong: ${JSON.stringify(stars)}`)
+  await p.reload()
+  await p.waitForSelector('.home')
+  await p.waitForTimeout(1200)
+  await check('After a reload')
+  await ctx.close()
+}
+
+/** One probe of the placement test, played on its own screen until the test's stage comes back. */
+async function playProbe(p, lose) {
+  const back = () => p.evaluate(() => window.__dpoPlacement?.stage === 'between')
+  for (let i = 0; i < 1500 && !(await back()); i++) {
+    if (await p.$('.beat-start')) {
+      await p.click('.beat-start')
+      await p.waitForFunction(() => window.__dpoBeat)
+      await p.evaluate(() => {
+        const t = window.__dpoBeat
+        const beats = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, qd: 1.5, ed: 0.75, hd: 3 }
+        for (const r of t.records) {
+          if (r.rest || r.demo) continue
+          window.setTimeout(() => {
+            const el = document.querySelector(`.key[data-midi="${r.target}"]`)
+            el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 100, isPrimary: true }))
+            window.setTimeout(
+              () => el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 100 })),
+              beats[r.value] * t.beatMs * 0.85,
+            )
+          }, r.dueAt - performance.now())
+        }
+      })
+      continue
+    }
+    const target = await p.getAttribute('.staff-wrap', 'data-note', { timeout: 100 }).catch(() => null)
+    if (target) {
+      const midi = Number(target)
+      await p
+        .click(`.key[data-midi="${lose ? (midi === 60 ? 62 : 60) : midi}"]`, { timeout: 1500 })
+        .catch(() => undefined)
+      await p.waitForTimeout(lose ? 150 : 520)
+      continue
+    }
+    const pending = await p
+      .getAttribute('.melody-wrap, .chord-wrap', 'data-pending', { timeout: 100 })
+      .catch(() => null)
+    if (pending) {
+      await p.evaluate((keys) => {
+        keys.forEach((midi, k) =>
+          window.setTimeout(() => {
+            const el = document.querySelector(`.key[data-midi="${midi}"]`)
+            el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 40 + k, isPrimary: k === 0 }))
+            window.setTimeout(
+              () => el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 40 + k })),
+              150,
+            )
+          }, k * 20),
+        )
+      }, pending.split(' ').map(Number))
+      await p.waitForTimeout(400)
+      continue
+    }
+    await p.waitForTimeout(150)
+  }
+}
+
 async function finish() {
   await browser.close()
   if (errors.length) {
@@ -1887,6 +2057,13 @@ if (process.env.SMOKE_ONLY === 'keys') {
   await keysUnit()
   await finish()
   console.log(`Smoke test (keys) passed. Screenshots in ${out}/`)
+  process.exit(0)
+}
+// SMOKE_ONLY=placement takes the placement test on a fresh device.
+if (process.env.SMOKE_ONLY === 'placement') {
+  await placementFlow()
+  await finish()
+  console.log(`Smoke test (placement) passed. Screenshots in ${out}/`)
   process.exit(0)
 }
 // SMOKE_ONLY=basics plays only the Başlangıç unit.

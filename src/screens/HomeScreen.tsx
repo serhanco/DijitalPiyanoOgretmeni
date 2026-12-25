@@ -7,6 +7,7 @@ import { HomeShortcuts } from '../components/HomeShortcuts'
 import { MidiPanel } from '../components/MidiPanel'
 import { QuestBoard } from '../components/QuestBoard'
 import { EtudeCard } from '../components/EtudeCard'
+import { SightCard } from '../components/SightCard'
 import { FriendsCard } from '../components/FriendsCard'
 import { clearToast, useAccount } from '../cloud/account'
 import { LessonPeek } from '../components/LessonPeek'
@@ -22,10 +23,19 @@ import { TopBar } from '../components/TopBar'
 import { UnitNav, type UnitRow } from '../components/UnitNav'
 import type { NoteLesson } from '../games/noteHunter/lessons'
 import { type Clef, CLEF_NAMES } from '../music/notes'
-import { buildReviewLesson, isUnlocked, mapNodeOf, UNITS, weakestNotes } from '../progress/curriculum'
+import {
+  buildReviewLesson,
+  isUnlocked,
+  mapNodeOf,
+  openStars,
+  UNITS,
+  unitDone,
+  weakestNotes,
+} from '../progress/curriculum'
 import { noteScores } from '../progress/history'
 import { useProfile } from '../state/profile'
 import { useSettings } from '../state/settings'
+import { useMidi } from '../midi/midiStore'
 import { Icon } from '../components/icons/Icon'
 
 interface Props {
@@ -35,7 +45,10 @@ interface Props {
   onSetup: () => void
   onSalon: () => void
   onEtudes: () => void
+  onSight: () => void
   onFriends: () => void
+  /** Starts the placement test (the Başlangıç banner's "Biraz biliyorum"). */
+  onPlacement: () => void
   /** The node of the lesson the learner comes back from (`mapNodeOf` in curriculum): the map scrolls to it. */
   focus?: string
 }
@@ -105,11 +118,27 @@ const openedFolds = new Set<string>()
 const ZIGZAG = [0, 56, 84, 56, 0, -56, -84, -56]
 const REVIEW_NOTE_COUNT = 4
 
-export function HomeScreen({ onStart, onProfile, onCalibrate, onSetup, onSalon, onEtudes, onFriends, focus }: Props) {
+export function HomeScreen({
+  onStart,
+  onProfile,
+  onCalibrate,
+  onSetup,
+  onSalon,
+  onEtudes,
+  onSight,
+  onFriends,
+  onPlacement,
+  focus,
+}: Props) {
   const lessons = useProfile((s) => s.lessons)
+  const placedAt = useProfile((s) => s.placed)
   const testMode = useSettings((s) => s.testMode)
+  const midiConnected = useMidi((s) => s.devices.length > 0)
   const bestStars = (id: string) => lessons[id]?.bestStars ?? 0
-  const unlockedLesson = (id: string) => testMode || isUnlocked(id, bestStars)
+  // Lessons the placement test opened count as passed for the unlock rules, without stars.
+  const placed = (id: string) => !!placedAt[id]
+  const opens = openStars(bestStars, placedAt)
+  const unlockedLesson = (id: string) => testMode || isUnlocked(id, opens)
   const [weak, setWeak] = useState<Record<Clef, number[]>>({ treble: [], bass: [] })
   const [toast, setToast] = useState<string | null>(null)
   const [peek, setPeek] = useState<NoteLesson | null>(null)
@@ -145,8 +174,14 @@ export function HomeScreen({ onStart, onProfile, onCalibrate, onSetup, onSalon, 
 
   // The first unlocked lesson without stars is where the learner is.
   // Bosses are a side challenge: they wave their own bubble.
+  // Without a MIDI keyboard the lessons that need a real piano are stepped over.
   const current = UNITS.flatMap((u) => u.lessons).find(
-    (l) => l.kind !== 'boss' && unlockedLesson(l.id) && bestStars(l.id) === 0,
+    (l) =>
+      l.kind !== 'boss' &&
+      unlockedLesson(l.id) &&
+      bestStars(l.id) === 0 &&
+      !placed(l.id) &&
+      !(l.piano && !midiConnected),
   )
 
   // A finished unit (boss included) folds into its banner; test mode and a lesson just left keep it open.
@@ -192,7 +227,7 @@ export function HomeScreen({ onStart, onProfile, onCalibrate, onSetup, onSalon, 
   const pathOf = (unit: (typeof UNITS)[number], path: NoteLesson[]) =>
     testMode || finished(unit)
       ? path.map((lesson) => ({ kind: 'node' as const, lesson }))
-      : foldPath(path, (l) => bestStars(l.id) > 0 && unlockedLesson(l.id), keepInSight, openedFolds)
+      : foldPath(path, (l) => (bestStars(l.id) > 0 || placed(l.id)) && unlockedLesson(l.id), keepInSight, openedFolds)
   const unitRows: UnitRow[] = UNITS.map((u) => ({
     id: u.id,
     title: u.title,
@@ -241,6 +276,7 @@ export function HomeScreen({ onStart, onProfile, onCalibrate, onSetup, onSalon, 
       <DailyMixCard onStart={onStart} back={focus === MIX_LESSON_ID} />
       <SalonCard onOpen={onSalon} />
       <EtudeCard onOpen={onEtudes} />
+      <SightCard onStart={onStart} onOpen={onSight} />
       {!wide && <HomeShortcuts onSetup={onSetup} />}
 
       {UNITS.map((unit) => {
@@ -271,10 +307,12 @@ export function HomeScreen({ onStart, onProfile, onCalibrate, onSetup, onSalon, 
               key={lesson.id}
               className={`path-step ${focus === lesson.id ? 'back' : ''} ${isBoss ? 'boss-step-node' : ''}`}
               data-node={lesson.id}
+              data-placed={(placed(lesson.id) && stars === 0) || undefined}
+              data-piano={lesson.piano}
               style={{ transform: `translateX(${offset}px)` }}
             >
               {!isBoss && beside(i, offset, isCurrent)}
-              {(isCurrent || (isBoss && isUnlocked(lesson.id, bestStars) && stars === 0)) && (
+              {(isCurrent || (isBoss && isUnlocked(lesson.id, opens) && stars === 0)) && (
                 <span className={`start-bubble ${isBoss ? 'boss' : ''}`}>{isBoss ? 'BOSS!' : 'BAŞLA'}</span>
               )}
               <span className="node-wrap">
@@ -299,6 +337,20 @@ export function HomeScreen({ onStart, onProfile, onCalibrate, onSetup, onSalon, 
                 {unlocked && stars > 0 && (
                   <span className={`medal m${stars}`} aria-hidden>
                     {stars === 3 ? (isBoss ? '🏆' : '👑') : stars === 2 ? '★★' : '★'}
+                  </span>
+                )}
+                {lesson.piano && (
+                  <span
+                    className="node-piano"
+                    title={lesson.piano === 'pedal' ? 'Piyanoyla: pedal gerekir' : 'Piyanoyla: basma gücü ölçülür'}
+                    aria-hidden
+                  >
+                    🎹
+                  </span>
+                )}
+                {unlocked && stars === 0 && placed(lesson.id) && (
+                  <span className="medal placed" title="Yerleştirme sınavıyla açıldı" aria-hidden>
+                    ⤳
                   </span>
                 )}
               </span>
@@ -339,6 +391,11 @@ export function HomeScreen({ onStart, onProfile, onCalibrate, onSetup, onSalon, 
                 </p>
               )}
               {waiting && <p className="unit-lock">🔒 {requiredTitle} bitince açılır</p>}
+              {unit.id === 'basics' && !testMode && !unitDone('basics', opens) && (
+                <button className="unit-placement" onClick={onPlacement} data-placement-start>
+                  ⤳ Biraz biliyorum: yerleştirme sınavı
+                </button>
+              )}
               {finished(unit) && (
                 <button
                   className="unit-fold"
@@ -369,6 +426,7 @@ export function HomeScreen({ onStart, onProfile, onCalibrate, onSetup, onSalon, 
                         lessons={item.lessons}
                         folded={item.kind === 'fold'}
                         stars={bestStars}
+                        placed={placed}
                         color={unit.color}
                         onToggle={() => toggle(openedFolds, item.id)}
                       />

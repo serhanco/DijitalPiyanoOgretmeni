@@ -96,6 +96,12 @@ describe('merging progress', () => {
     expect(m.streak).toEqual({ count: 2, best: 7, lastDay: '2026-10-23' })
   })
 
+  it('joins the lessons the placement test opened on either device', () => {
+    const m = mergeProfiles(profile({ placed: { a: 5, b: 2 } }), profile({ placed: { b: 1, c: 3 } }), null)
+    expect(m.placed).toEqual({ a: 5, b: 1, c: 3 })
+    expect(mergeProfiles(profile(), profile(), null).placed).toEqual({})
+  })
+
   it('takes the longer streak on the same day', () => {
     expect(
       mergeStreak({ count: 3, best: 3, lastDay: '2026-10-23' }, { count: 5, best: 5, lastDay: '2026-10-23' }).count,

@@ -7,10 +7,13 @@ interface Props {
   onToggle: () => void
   /** The unit's colour. */
   color?: string
+  /** Lessons the placement test opened (no stars, "⤳ atlandı"). */
+  placed?: (id: string) => boolean
 }
 
 /** Finished lessons in a row, folded into one capsule (`progress/mapFold.ts`); a tap opens them. */
-export function FoldCapsule({ id, lessons, folded, stars, onToggle, color }: Props) {
+export function FoldCapsule({ id, lessons, folded, stars, onToggle, color, placed = () => false }: Props) {
+  const skipped = lessons.filter((l) => placed(l.id) && !stars(l.id)).length
   if (!folded)
     return (
       <button className="fold-again" onClick={onToggle} aria-expanded data-fold={id}>
@@ -23,20 +26,27 @@ export function FoldCapsule({ id, lessons, folded, stars, onToggle, color }: Pro
       style={color ? ({ '--node': color } as React.CSSProperties) : undefined}
       onClick={onToggle}
       aria-expanded={false}
-      aria-label={`${lessons.length} bitmiş ders: ${lessons.map((l) => l.title).join(', ')}`}
+      aria-label={`${lessons.length} ${skipped ? 'geçilmiş' : 'bitmiş'} ders: ${lessons.map((l) => l.title).join(', ')}`}
       data-fold={id}
       data-titles={JSON.stringify(lessons.map((l) => l.title))}
+      data-placed={skipped || undefined}
     >
       <span className="fold-check" aria-hidden>
-        ✓
+        {skipped === lessons.length ? '⤳' : '✓'}
       </span>
       <span className="fold-text">
-        <b>{lessons.length} ders bitti</b>
-        <span>★ {lessons.reduce((n, l) => n + stars(l.id), 0)} · aç</span>
+        <b>
+          {skipped === lessons.length
+            ? `${lessons.length} ders atlandı`
+            : skipped
+              ? `${lessons.length} ders: ${skipped} atlandı`
+              : `${lessons.length} ders bitti`}
+        </b>
+        <span>{skipped === lessons.length ? 'aç' : `★ ${lessons.reduce((n, l) => n + stars(l.id), 0)} · aç`}</span>
       </span>
       <span className="fold-medals" aria-hidden>
         {lessons.map((l) => (
-          <span key={l.id} className={`fold-dot m${stars(l.id)}`} />
+          <span key={l.id} className={`fold-dot m${stars(l.id)} ${placed(l.id) && !stars(l.id) ? 'placed' : ''}`} />
         ))}
       </span>
     </button>

@@ -27,6 +27,9 @@ const RhythmScreen = lazy(() => import('./RhythmScreen').then((m) => ({ default:
 const BeatArcadeScreen = lazy(() => import('./BeatArcadeScreen').then((m) => ({ default: m.BeatArcadeScreen })))
 const BossScreen = lazy(() => import('./BossScreen').then((m) => ({ default: m.BossScreen })))
 const MixScreen = lazy(() => import('./MixScreen').then((m) => ({ default: m.MixScreen })))
+const TouchScreen = lazy(() => import('./TouchScreen').then((m) => ({ default: m.TouchScreen })))
+const DragonScreen = lazy(() => import('./DragonScreen').then((m) => ({ default: m.DragonScreen })))
+const PlacementScreen = lazy(() => import('./PlacementScreen').then((m) => ({ default: m.PlacementScreen })))
 
 export interface LessonScreenProps {
   lesson: NoteLesson
@@ -61,6 +64,12 @@ function LessonScreen({ lesson, onFinish, onExit }: LessonScreenProps) {
         <BossScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
       ) : lesson.kind === 'mix' ? (
         <MixScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
+      ) : lesson.kind === 'placement' ? (
+        <PlacementScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
+      ) : lesson.kind === 'touch' ? (
+        <TouchScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
+      ) : lesson.kind === 'dragon' ? (
+        <DragonScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
       ) : lesson.kind === 'theory' ? (
         <TheoryScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
       ) : lesson.kind === 'bird' ||

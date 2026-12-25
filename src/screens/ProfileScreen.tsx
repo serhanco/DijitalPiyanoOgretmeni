@@ -7,6 +7,7 @@ import { rhythmTrend, type RhythmTrend } from '../progress/rhythmTrend'
 import { RhythmChart } from '../components/RhythmChart'
 import { KeyCircle } from '../components/KeyCircle'
 import { keyCircle } from '../progress/keyCircle'
+import { openStars } from '../progress/curriculum'
 import { ThisWeekCard } from '../components/WeekSummary'
 import { Wardrobe } from '../components/Wardrobe'
 import { MIX_LESSON_ID } from '../progress/mix'
@@ -15,6 +16,8 @@ import { useProfile } from '../state/profile'
 
 interface Props {
   onBack: () => void
+  /** Starts the placement test ("Seviyemi belirle"). */
+  onPlacement: () => void
 }
 
 type Score = Awaited<ReturnType<typeof noteScores>>[number]
@@ -25,8 +28,9 @@ function heatColor(accuracy: number): string {
   return `hsl(${hue} 75% 48%)`
 }
 
-export function ProfileScreen({ onBack }: Props) {
-  const { totalXp, streak, lessonsCompleted, badges, lessons } = useProfile()
+export function ProfileScreen({ onBack, onPlacement }: Props) {
+  const { totalXp, streak, lessonsCompleted, badges, lessons, placed } = useProfile()
+  const placedCount = Object.keys(placed).length
   const { level, intoLevel, needed } = levelFromXp(totalXp)
   const [today] = useState(() => dayKey(new Date()))
   const [sessions, setSessions] = useState<SessionRow[]>([])
@@ -89,6 +93,18 @@ export function ProfileScreen({ onBack }: Props) {
 
       <ThisWeekCard />
 
+      <section className="card placement-entry" data-placement-entry>
+        <h2>Seviyemi belirle</h2>
+        <p className="small">
+          {placedCount
+            ? `Yerleştirme sınavı ${placedCount} ders açtı. Daha çok şey öğrendiysen yeniden gir: sınav sadece ders açar, hiçbir şeyi kapatmaz.`
+            : 'Bildiğin konuları haritada tek tek oynamak zorunda değilsin. Kısa bir sınavla bildiğin dersleri aç.'}
+        </p>
+        <button className="btn btn-small" onClick={onPlacement}>
+          ⤳ Yerleştirme sınavı
+        </button>
+      </section>
+
       <Wardrobe />
 
       <section className="card">
@@ -133,7 +149,12 @@ export function ProfileScreen({ onBack }: Props) {
 
       <section className="card key-circle-card">
         <h2>Ton çemberi</h2>
-        <KeyCircle nodes={keyCircle((id) => lessons[id]?.bestStars ?? 0)} />
+        <KeyCircle
+          nodes={keyCircle(
+            (id) => lessons[id]?.bestStars ?? 0,
+            openStars((id) => lessons[id]?.bestStars ?? 0, placed),
+          )}
+        />
         <p className="muted small">
           Dışta majör, içte göreceli minör tonlar. Her daire o tonda kazandığın yıldızlarla dolar; 🏆 boss’u yendiğin
           ton.

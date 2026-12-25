@@ -28,8 +28,11 @@ const KIND_NAME: Record<LessonKind, string> = {
   mix: 'Günün tekrar karışımı',
   train: 'Oyun: Nota Treni',
   chirp: 'Oyun: Kayıp Kuş Sesi',
+  touch: 'Dokunuş çalışması',
+  dragon: 'Oyun: Uyuyan Ejderha',
   frog: 'Oyun: Kurbağa Atlayışı',
   duet: 'Oyun: Çift Kişilik Davul',
+  placement: 'Yerleştirme sınavı',
 }
 
 interface Props {
