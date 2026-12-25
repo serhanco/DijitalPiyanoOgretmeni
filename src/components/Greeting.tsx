@@ -20,12 +20,13 @@ export function Greeting() {
 
   let mood: MascotMood = 'idle'
   let say: string
-  if (hour >= 23 || hour < 6) {
-    mood = 'sleep'
-    say = 'Zzz… Geç oldu, ama kısa bir ders iyi gelir.'
-  } else if (lessonsCompleted === 0) {
+  // A first meeting is always a hello, whatever the hour: a sleeping Notiş is no welcome.
+  if (lessonsCompleted === 0) {
     mood = 'happy'
     say = 'Merhaba, ben Notiş! Hadi ilk dersimize başlayalım.'
+  } else if (hour >= 23 || hour < 6) {
+    mood = 'sleep'
+    say = 'Zzz… Geç oldu, ama kısa bir ders iyi gelir.'
   } else if (xpToday >= dailyGoal) {
     mood = 'cheer'
     say = 'Bugünkü hedefini tamamladın, harikasın!'

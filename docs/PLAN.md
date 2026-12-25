@@ -41,8 +41,13 @@ ve ritim, parmak zamanlaması, gamlar, akorlar, akor çevrimleri, arpejler.
 | 16a Görsel dünya: koyu tema, katlama, simgeler | Birleşti (PR #48) |
 | 16b Görsel dünya: manzara, geçiş, açılış       | Birleşti (PR #48) |
 | 17 Hesap ve sosyal                             | Birleşti (PR #49) |
-| 18 Yerleştirme, Dokunuş, Günün Deşifresi       | Bu dal            |
-| 19 Yayın (mağazalar, iOS)                      | Başlanmadı        |
+| 18 Yerleştirme, Dokunuş, Günün Deşifresi       | PR #50            |
+| Değerlendirme ve R0 düzeltmeleri               | Bu dal            |
+| R1 Gerçek piyano haftası                       | Serhan'da         |
+| R2 Deneyim, ekran ve piyano yolları            | Plan onayda       |
+| R3 Sanat, ses, oyun hissi                      | Plan onayda       |
+| R4 İçerik dengesi, melodi kütüphanesi          | Plan onayda       |
+| R5 Yayın (mağazalar, iOS; eski Faz 19)         | Başlanmadı        |
 
 Güncel ayrıntılar ve bir sonraki adım için: [CLAUDE.md](../CLAUDE.md) ve [docs/GECMIS.md](GECMIS.md).
 

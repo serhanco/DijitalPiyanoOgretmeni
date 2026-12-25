@@ -74,7 +74,12 @@ export function SightScreen({ onStart, onBack, last }: Props) {
                         </span>
                         <span className="etude-text">
                           <b>{l.title}</b>
-                          <span className="small muted">{l.description}</span>
+                          {/* Every piece of a level shares one description (the header says it): show the best score. */}
+                          <span className="small muted">
+                            {lessons[l.id]
+                              ? `En iyi %${Math.round(lessons[l.id].bestAccuracy * 100)}`
+                              : 'Henüz çalınmadı'}
+                          </span>
                         </span>
                         <span className="etude-stars" aria-label={`${stars} yıldız`}>
                           {'★'.repeat(stars)}

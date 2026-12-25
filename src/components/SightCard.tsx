@@ -19,6 +19,8 @@ export function SightCard({ onStart, onOpen }: { onStart: (lesson: NoteLesson) =
   const [today] = useState(() => dayKey(new Date()))
   const played = sight.day === today
   const def = sightLevel(sight.level)
+  // Hidden until it opens: a new learner's map starts with the first lesson, not with locked cards.
+  if (!open) return null
   return (
     <section className="salon-card sight-card" data-node="sight" data-level={sight.level} aria-label="Günün Deşifresi">
       <span className="salon-card-icon" aria-hidden>
@@ -26,27 +28,18 @@ export function SightCard({ onStart, onOpen }: { onStart: (lesson: NoteLesson) =
       </span>
       <div className="salon-card-body">
         <h2>Günün Deşifresi</h2>
-        <p>
-          {!open
-            ? '🔒 Başlangıç bitince açılır'
-            : played
-              ? `✓ Bugün çalındı · Seviye ${sight.level}`
-              : `Seviye ${sight.level}: ${def.title}`}
-        </p>
+        <p>{played ? `✓ Bugün çalındı · Seviye ${sight.level}` : `Seviye ${sight.level}: ${def.title}`}</p>
         <p className="small muted">
           Her gün yeni, kısa bir parça: ilk kez gör, durmadan çal.
-          {open && sight.good > 0 && ` Üst seviyeye ${SIGHT_GOOD_DAYS - sight.good} iyi gün.`}
+          {sight.good > 0 && ` Üst seviyeye ${SIGHT_GOOD_DAYS - sight.good} iyi gün.`}
         </p>
-        {open && (
-          <button className="link small" onClick={onOpen} data-sight-levels>
-            Seviye dersleri
-          </button>
-        )}
+        <button className="link small" onClick={onOpen} data-sight-levels>
+          Seviye dersleri
+        </button>
       </div>
       <button
         className="btn btn-small"
         onClick={() => onStart(dailySight(today, sight.level))}
-        disabled={!open}
         data-sight-daily
         aria-label="Günün Deşifresi’ni çal"
       >

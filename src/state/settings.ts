@@ -5,6 +5,9 @@ import { type Latency, NO_LATENCY } from '../rhythm/calibration'
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
 
+/** The welcome's keyboard answer (`settings.playMode`). */
+export type PlayMode = 'piano' | 'small' | 'screen'
+
 interface SettingsState {
   /** Play sound for notes coming from a MIDI keyboard. Digital pianos usually make their own sound. */
   soundForMidi: boolean
@@ -46,6 +49,11 @@ interface SettingsState {
   etudeView: 'score' | 'waterfall'
   /** Görünüm: follow the device ('system') or force the light or dark colours. */
   theme: ThemeChoice
+  /**
+   * How the learner said they play, in the welcome: a digital piano, a small (25-key) MIDI controller or the
+   * screen and computer keys. Null until chosen. The ground for separate piano and screen paths.
+   */
+  playMode: PlayMode | null
   /** For trying the app out: every lesson open and a note button on every screen. */
   testMode: boolean
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void
@@ -74,6 +82,7 @@ export const useSettings = create<SettingsState>()(
       tempo: {},
       etudeView: 'score',
       theme: 'system',
+      playMode: null,
       testMode: false,
       set: (patch) => set(patch),
     }),
