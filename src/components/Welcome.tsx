@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useMidi } from '../midi/midiStore'
 import { useProfile } from '../state/profile'
-import { useSettings } from '../state/settings'
+import { useSettings, type PlayMode } from '../state/settings'
 import { markWelcomed } from './welcomeState'
 import { Mascot, type MascotMood } from './Mascot'
 
-type Keyboard = 'piano' | 'small' | 'screen'
+type Keyboard = PlayMode
 
 const KEYBOARDS: { id: Keyboard; icon: string; title: string; text: string }[] = [
   { id: 'piano', icon: '🎹', title: 'Dijital piyano', text: 'USB ya da Bluetooth MIDI ile bağlanır' },
@@ -33,12 +33,20 @@ interface Props {
 /** First launch: Notiş says hello, asks about the keyboard and the daily goal, then the map opens. */
 export function Welcome({ onDone }: Props) {
   const [step, setStep] = useState(0)
-  const [keyboard, setKeyboard] = useState<Keyboard | null>(null)
+  const [keyboard, setKeyboard] = useState<Keyboard | null>(() => useSettings.getState().playMode)
   const [level, setLevel] = useState<'new' | 'some'>('new')
   const { dailyGoal, setDailyGoal } = useProfile()
   const set = useSettings((s) => s.set)
   const connect = useMidi((s) => s.connect)
   const status = useMidi((s) => s.status)
+  const devices = useMidi((s) => s.devices)
+  // A keyboard already connected answers the question until the learner picks: a 25-key one is the small kind.
+  const seen: Keyboard | null = devices.length
+    ? devices.some((d) => d.keyboard && d.keyboard.keys <= 25)
+      ? 'small'
+      : 'piano'
+    : null
+  const choice = keyboard ?? seen
   const steps = 4
 
   const finish = (placement = false) => {
@@ -49,7 +57,12 @@ export function Welcome({ onDone }: Props) {
   const pickKeyboard = (k: Keyboard) => {
     setKeyboard(k)
     // A 25-key controller cannot reach every octave: accept the right note in any octave.
-    set({ ignoreOctave: k === 'small' })
+    set({ ignoreOctave: k === 'small', playMode: k })
+  }
+  const next = () => {
+    // The keyboard question needs an answer: a connected keyboard counts as one.
+    if (step === 1 && !keyboard && choice) pickKeyboard(choice)
+    setStep(step + 1)
   }
 
   let mood: MascotMood = 'happy'
@@ -64,17 +77,17 @@ export function Welcome({ onDone }: Props) {
       </p>
     )
   } else if (step === 1) {
-    mood = 'think'
-    say = 'Hangi klavyeyle çalışacaksın?'
+    mood = seen && !keyboard ? 'happy' : 'think'
+    say = seen && !keyboard ? 'Bir klavye bağlı, gördüm! Onunla mı çalışacaksın?' : 'Hangi klavyeyle çalışacaksın?'
     body = (
       <>
         <div className="welcome-options" role="radiogroup" aria-label="Klavye">
           {KEYBOARDS.map((k) => (
             <button
               key={k.id}
-              className={`welcome-option ${keyboard === k.id ? 'on' : ''}`}
+              className={`welcome-option ${choice === k.id ? 'on' : ''}`}
               role="radio"
-              aria-checked={keyboard === k.id}
+              aria-checked={choice === k.id}
               data-welcome-keyboard={k.id}
               onClick={() => pickKeyboard(k.id)}
             >
@@ -88,7 +101,7 @@ export function Welcome({ onDone }: Props) {
             </button>
           ))}
         </div>
-        {keyboard && keyboard !== 'screen' && (
+        {choice && choice !== 'screen' && (
           <button
             className="btn btn-small welcome-connect"
             onClick={() => void connect()}
@@ -167,7 +180,11 @@ export function Welcome({ onDone }: Props) {
         </div>
         {body}
         <div className="welcome-actions">
-          <button className="btn welcome-next" onClick={() => (last ? finish(level === 'some') : setStep(step + 1))}>
+          <button
+            className="btn welcome-next"
+            onClick={() => (last ? finish(level === 'some') : next())}
+            disabled={step === 1 && !choice}
+          >
             {last ? (level === 'some' ? 'Sınava başla' : 'Haritaya geç') : step === 0 ? 'Tanıştık!' : 'Devam'}
           </button>
           {!last && (

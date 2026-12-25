@@ -12,6 +12,8 @@ export function EtudeCard({ onOpen }: { onOpen: () => void }) {
   const stars = (id: string) => (testMode ? 3 : (lessons[id]?.bestStars ?? 0))
   const starred = ETUDE_LESSONS.filter((l) => (lessons[l.id]?.bestStars ?? 0) >= 1).length
   const open = testMode || starred > 0 || unitDone('basics', openStars(stars, placed))
+  // Hidden until it opens: a new learner's map starts with the first lesson, not with locked cards.
+  if (!open) return null
   return (
     <section className="salon-card etude-card" data-node="etudes" aria-label="Etüt Kitaplığı">
       <span className="salon-card-icon" aria-hidden>
@@ -19,10 +21,10 @@ export function EtudeCard({ onOpen }: { onOpen: () => void }) {
       </span>
       <div className="salon-card-body">
         <h2>Etüt Kitaplığı</h2>
-        <p>{open ? `${starred}/${ETUDE_LESSONS.length} etüt çalındı` : '🔒 Başlangıç bitince açılır'}</p>
+        <p>{`${starred}/${ETUDE_LESSONS.length} etüt çalındı`}</p>
         <p className="small muted">Bach, Pleyel ve Czerny’nin gerçek notaları, partisyondan.</p>
       </div>
-      <button className="btn btn-small" onClick={onOpen} disabled={!open} aria-label="Etüt Kitaplığı’na gir">
+      <button className="btn btn-small" onClick={onOpen} aria-label="Etüt Kitaplığı’na gir">
         Gir
       </button>
     </section>

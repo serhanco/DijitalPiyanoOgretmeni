@@ -1431,6 +1431,30 @@ button.chip {
 /* The notation fills the play area: as wide as the screen allows, and no taller than the room left (the
    drawing is about five times wider than tall; the playhead is placed by width, so the box keeps that shape). */
 /* Before the start the notes must be readable too: tempo, metronome and the start button share one line. */
+/* Phones held upright: the arcade beat games (Dino, Davulcu, Merdiven, Sörf) get the same one-line start card, so
+   the play field and the whole keyboard stay on screen before the start too. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .game .beat-ready {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 8px 12px;
+  }
+  .game .beat-ready > .small.muted {
+    display: none;
+  }
+  .game .beat-ready .tempo-ladder {
+    order: 5;
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .game .beat-start {
+    align-self: center;
+    margin-left: auto;
+    padding: 8px 20px;
+  }
+}
 .game:has(.rhythm-field) .beat-ready {
   flex-direction: row;
   flex-wrap: wrap;
@@ -2669,6 +2693,10 @@ button.chip {
 .etude-stars {
   color: var(--star);
   white-space: nowrap;
+}
+/* Stars not yet earned: a pale outline colour, so they never read as earned grey stars. */
+.etude-stars .muted {
+  color: color-mix(in srgb, var(--muted) 30%, var(--border));
 }
 .etude-card {
   border-color: color-mix(in srgb, #8b5cf6 45%, var(--border));
