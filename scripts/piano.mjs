@@ -147,8 +147,21 @@ await page.screenshot({ path: `${out}/setup-report.png`, fullPage: true })
 await page.click('[data-setup-done]')
 await page.waitForSelector('.home')
 
+/** Wait until the map stops gliding to the lesson just played: a forced click on a moving node misses it. */
+async function settle() {
+  await page.waitForSelector('.home')
+  await page.waitForTimeout(300)
+  for (let last = -1, still = 0, i = 0; i < 50 && still < 3; i++) {
+    const y = await page.evaluate(() => window.scrollY)
+    still = y === last ? still + 1 : 0
+    last = y
+    await page.waitForTimeout(100)
+  }
+}
+
 /** Play the lesson with taps of `tapMs`, holding the sustain pedal down from start to end when `pedal`. */
 async function playYanki(pedal) {
+  await settle()
   await page.getByRole('button', { name: 'Yankı: Dörtlükler', exact: true }).click({ force: true })
   await page.locator('.lesson-peek-go').click()
   await page.waitForSelector('.beat-start')
@@ -199,7 +212,7 @@ await page.screenshot({ path: `${out}/results-pedal.png`, fullPage: true })
 /** Open a map lesson by its title. */
 async function openLesson(title) {
   await page.goto(url)
-  await page.waitForSelector('.home')
+  await settle()
   await page.getByRole('button', { name: title, exact: true }).first().click({ force: true })
   await page.locator('.lesson-peek-go').click()
 }
@@ -209,7 +222,12 @@ async function results() {
   await page.waitForSelector('.results', { timeout: 30000 })
   await page.waitForTimeout(500)
   while (await page.locator('.overlay .btn').count()) {
-    await page.locator('.overlay .btn').first().click()
+    // A card already closing leaves the page under the click.
+    await page
+      .locator('.overlay .btn')
+      .first()
+      .click({ timeout: 1000 })
+      .catch(() => undefined)
     await page.waitForTimeout(200)
   }
   return page.textContent('.results')
