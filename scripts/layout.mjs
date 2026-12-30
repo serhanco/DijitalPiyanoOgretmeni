@@ -3,6 +3,7 @@
 // Usage: npm run build && npx vite preview --port 4173 & npm run layout [-- <output dir>]
 // In Claude Code cloud sessions set CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome
 // LAYOUT_ONLY=space,bird runs only those cases; LAYOUT_VIEWPORTS=phone runs only that viewport.
+// LAYOUT_SHARD=2/3 runs one of three parts (CI runs them on separate machines); LAYOUT_LIST=1 only prints the part.
 // Writes <out>/rapor.md (a table per game and viewport) and <out>/rapor.json; exits 1 on any error.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
@@ -448,6 +449,25 @@ const CASES = [
     noReturn: true,
   },
 ].filter((c) => !process.env.LAYOUT_ONLY || process.env.LAYOUT_ONLY.split(',').includes(c.id))
+
+/**
+ * One part of the suite: every case goes to the part with the least work so far, and the checks of the map, the
+ * salon and the profile (about as long as SHARED_LOAD cases) to the first part.
+ */
+const SHARED_LOAD = 8
+const [SHARD, SHARDS] = (process.env.LAYOUT_SHARD ?? '1/1').split('/').map(Number)
+if (!(SHARD >= 1 && SHARD <= SHARDS)) throw new Error(`LAYOUT_SHARD=${process.env.LAYOUT_SHARD}: use 1/3, 2/3, 3/3`)
+const loads = Array.from({ length: SHARDS }, (_, i) => (i ? 0 : SHARED_LOAD))
+const MY_CASES = CASES.filter(() => {
+  const part = loads.indexOf(Math.min(...loads))
+  loads[part]++
+  return part === SHARD - 1
+})
+const SHARED = SHARD === 1
+if (process.env.LAYOUT_LIST) {
+  console.log([...(SHARED ? ['(ortak)'] : []), ...MY_CASES.map((c) => c.id)].join('\n'))
+  process.exit(0)
+}
 
 /** Smallest white key the keyboard may draw (MIN_WHITE_KEY_PX in PianoKeyboard). */
 const MIN_WHITE_KEY_PX = 28
@@ -1693,87 +1713,109 @@ async function runViewport(vp) {
   await page.getByLabel('Ayarları kapat').click()
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(300)
-  await snap('harita')
-  results.push({ id: 'harita', name: 'Ders haritası', checks: [await check('harita', { play: false })] })
-  const menu = { id: 'ust-menu', name: 'Üst menü ve ayarlar', checks: [] }
-  results.push(menu)
-  try {
-    menu.checks.push(...(await topBar(page, snap, vp.id)))
-  } catch (e) {
-    menu.checks.push({ name: 'çalıştırma', errors: [`Üst menü denenemedi: ${e.message.split('\n')[0]}`], warnings: [] })
-    await page.goto(url)
-    await page.waitForTimeout(800)
-  }
-
-  const intro = { id: 'acilis', name: 'Açılış animasyonu', checks: [] }
-  results.push(intro)
-  try {
-    intro.checks.push(...(await opening(page, snap)))
-  } catch (e) {
-    intro.checks.push({ name: 'çalıştırma', errors: [`Açılış denenemedi: ${e.message.split('\n')[0]}`], warnings: [] })
-    await page.goto(url)
-    await page.waitForTimeout(800)
-  }
-
-  const folds = { id: 'katlama', name: 'Bitmiş dersleri katlama (harita)', checks: [] }
-  results.push(folds)
-  try {
-    folds.checks.push(...(await mapFolds(page, snap, vp.id)))
-  } catch (e) {
-    folds.checks.push({ name: 'çalıştırma', errors: [`Katlama denenemedi: ${e.message.split('\n')[0]}`], warnings: [] })
-    await snap('katlama-hata')
-    await page.goto(url)
-    await page.waitForTimeout(800)
-  }
-
-  const social = { id: 'arkadaslar', name: 'Hesap ve arkadaşlar', checks: [] }
-  results.push(social)
-  try {
-    social.checks.push(...(await friendsPages(page, snap, vp.id)))
-  } catch (e) {
-    social.checks.push({ name: 'çalıştırma', errors: [`Hesap denenemedi: ${e.message.split('\n')[0]}`], warnings: [] })
-    await snap('arkadaslar-hata')
-    await page.evaluate(() => localStorage.removeItem('dpo-cloud'))
-    await page.goto(url)
-    await page.waitForTimeout(800)
-  }
-
-  const smart = { id: 'akilli', name: 'Günün Karışımı ve haftalık özet (harita)', checks: [] }
-  results.push(smart)
-  try {
-    smart.checks.push(...(await smartMap(page, snap, vp.id)))
-  } catch (e) {
-    smart.checks.push({
-      name: 'çalıştırma',
-      errors: [`Harita kartları denenemedi: ${e.message.split('\n')[0]}`],
-      warnings: [],
-    })
-    await snap('akilli-hata')
-    await page.goto(url)
-    await page.waitForTimeout(800)
-  }
-
-  if (!vp.cases && (!process.env.LAYOUT_ONLY || process.env.LAYOUT_ONLY.split(',').includes('salon'))) {
-    const hall = { id: 'salon', name: 'Oyun Salonu', checks: [] }
-    results.push(hall)
-    const before = pageErrors.length
+  if (SHARED) {
+    await snap('harita')
+    results.push({ id: 'harita', name: 'Ders haritası', checks: [await check('harita', { play: false })] })
+    const menu = { id: 'ust-menu', name: 'Üst menü ve ayarlar', checks: [] }
+    results.push(menu)
     try {
-      hall.checks.push(...(await salon(page, snap, vp.id, check)))
+      menu.checks.push(...(await topBar(page, snap, vp.id)))
     } catch (e) {
-      hall.checks.push({ name: 'çalıştırma', errors: [`Salon denenemedi: ${e.message.split('\n')[0]}`], warnings: [] })
-      await snap('salon-hata')
+      menu.checks.push({
+        name: 'çalıştırma',
+        errors: [`Üst menü denenemedi: ${e.message.split('\n')[0]}`],
+        warnings: [],
+      })
       await page.goto(url)
       await page.waitForTimeout(800)
     }
-    if (pageErrors.length > before)
-      hall.checks.push({
-        name: 'konsol',
-        errors: pageErrors.slice(before).map((e) => `Sayfa hatası: ${e}`),
+
+    const intro = { id: 'acilis', name: 'Açılış animasyonu', checks: [] }
+    results.push(intro)
+    try {
+      intro.checks.push(...(await opening(page, snap)))
+    } catch (e) {
+      intro.checks.push({
+        name: 'çalıştırma',
+        errors: [`Açılış denenemedi: ${e.message.split('\n')[0]}`],
         warnings: [],
       })
+      await page.goto(url)
+      await page.waitForTimeout(800)
+    }
+
+    const folds = { id: 'katlama', name: 'Bitmiş dersleri katlama (harita)', checks: [] }
+    results.push(folds)
+    try {
+      folds.checks.push(...(await mapFolds(page, snap, vp.id)))
+    } catch (e) {
+      folds.checks.push({
+        name: 'çalıştırma',
+        errors: [`Katlama denenemedi: ${e.message.split('\n')[0]}`],
+        warnings: [],
+      })
+      await snap('katlama-hata')
+      await page.goto(url)
+      await page.waitForTimeout(800)
+    }
+
+    const social = { id: 'arkadaslar', name: 'Hesap ve arkadaşlar', checks: [] }
+    results.push(social)
+    try {
+      social.checks.push(...(await friendsPages(page, snap, vp.id)))
+    } catch (e) {
+      social.checks.push({
+        name: 'çalıştırma',
+        errors: [`Hesap denenemedi: ${e.message.split('\n')[0]}`],
+        warnings: [],
+      })
+      await snap('arkadaslar-hata')
+      await page.evaluate(() => localStorage.removeItem('dpo-cloud'))
+      await page.goto(url)
+      await page.waitForTimeout(800)
+    }
+
+    const smart = { id: 'akilli', name: 'Günün Karışımı ve haftalık özet (harita)', checks: [] }
+    results.push(smart)
+    try {
+      smart.checks.push(...(await smartMap(page, snap, vp.id)))
+    } catch (e) {
+      smart.checks.push({
+        name: 'çalıştırma',
+        errors: [`Harita kartları denenemedi: ${e.message.split('\n')[0]}`],
+        warnings: [],
+      })
+      await snap('akilli-hata')
+      await page.goto(url)
+      await page.waitForTimeout(800)
+    }
+
+    if (!vp.cases && (!process.env.LAYOUT_ONLY || process.env.LAYOUT_ONLY.split(',').includes('salon'))) {
+      const hall = { id: 'salon', name: 'Oyun Salonu', checks: [] }
+      results.push(hall)
+      const before = pageErrors.length
+      try {
+        hall.checks.push(...(await salon(page, snap, vp.id, check)))
+      } catch (e) {
+        hall.checks.push({
+          name: 'çalıştırma',
+          errors: [`Salon denenemedi: ${e.message.split('\n')[0]}`],
+          warnings: [],
+        })
+        await snap('salon-hata')
+        await page.goto(url)
+        await page.waitForTimeout(800)
+      }
+      if (pageErrors.length > before)
+        hall.checks.push({
+          name: 'konsol',
+          errors: pageErrors.slice(before).map((e) => `Sayfa hatası: ${e}`),
+          warnings: [],
+        })
+    }
   }
 
-  for (const c of CASES.filter((c) => !vp.cases || vp.cases.includes(c.id))) {
+  for (const c of MY_CASES.filter((c) => !vp.cases || vp.cases.includes(c.id))) {
     const before = pageErrors.length
     const entry = { id: c.id, name: c.name, title: c.title, checks: [] }
     results.push(entry)
@@ -1854,20 +1896,26 @@ async function runViewport(vp) {
       })
   }
 
-  const returns = { id: 'donus', name: 'Haritaya dönüş', checks: [] }
-  results.push(returns)
-  try {
-    returns.checks.push(...(await mapReturns(page, snap, vp.id)))
-  } catch (e) {
-    returns.checks.push({ name: 'çalıştırma', errors: [`Dönüş denenemedi: ${e.message.split('\n')[0]}`], warnings: [] })
-    await page.goto(url)
-    await page.waitForTimeout(800)
-  }
+  if (SHARED) {
+    const returns = { id: 'donus', name: 'Haritaya dönüş', checks: [] }
+    results.push(returns)
+    try {
+      returns.checks.push(...(await mapReturns(page, snap, vp.id)))
+    } catch (e) {
+      returns.checks.push({
+        name: 'çalıştırma',
+        errors: [`Dönüş denenemedi: ${e.message.split('\n')[0]}`],
+        warnings: [],
+      })
+      await page.goto(url)
+      await page.waitForTimeout(800)
+    }
 
-  await page.getByLabel('Profil').click()
-  await page.waitForTimeout(500)
-  await snap('profil', true)
-  results.push({ id: 'profil', name: 'Profil', checks: [await check('profil', { play: false })] })
+    await page.getByLabel('Profil').click()
+    await page.waitForTimeout(500)
+    await snap('profil', true)
+    results.push({ id: 'profil', name: 'Profil', checks: [await check('profil', { play: false })] })
+  }
   await context.close()
   return { viewport: vp, results }
 }
