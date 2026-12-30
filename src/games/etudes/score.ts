@@ -20,7 +20,11 @@ export interface ScoreSource {
   /** The printed edition the typesetter copied. */
   source: string | null
   typesetter: string | null
-  licence: 'Public Domain'
+  /**
+   * Public Domain, but for one approved piece (the Moonlight Sonata, from Mutopia's only piano typesetting):
+   * its data file is shared under CC BY-SA 2.5 and the typesetter is named wherever it is shown.
+   */
+  licence: 'Public Domain' | 'CC BY-SA 2.5'
   /** How the notes were moved from a source that was not a piano score (`import.mjs` @adaptation). */
   adapted?: string
   /** Time signature, e.g. [3, 4]. */
@@ -40,7 +44,7 @@ export interface ScoreSource {
 
 export type NoteLength = 'w' | 'h' | 'q' | '8' | '16' | '32'
 
-const LENGTH_BEATS: Record<NoteLength, number> = { w: 4, h: 2, q: 1, '8': 0.5, '16': 0.25, '32': 0.125 }
+export const LENGTH_BEATS: Record<NoteLength, number> = { w: 4, h: 2, q: 1, '8': 0.5, '16': 0.25, '32': 0.125 }
 
 export interface ScoreNote extends SpelledNote {
   /** Unique in the piece; a tied note keeps the id of the note it continues (`head`). */
@@ -60,6 +64,8 @@ export interface ScoreEvent {
   beats: number
   length: NoteLength
   dots: number
+  /** 3 for a triplet: three of these in the time of two (`beats` is already the played length). */
+  tuplet: 3 | null
   /** Empty for rests and spacers. */
   notes: ScoreNote[]
   kind: 'notes' | 'rest' | 'bar-rest' | 'spacer'
@@ -101,7 +107,7 @@ export interface ParsedScore {
 }
 
 const NOTE_RE = /^([A-G])(##|#|bb|b)?(-?\d)(?::(\d))?(~)?$/
-const LENGTH_RE = /^(w|h|q|8|16|32)(\.*)([*()]*)$/
+const LENGTH_RE = /^(w|h|q|8|16|32)(\.*)(t?)([*()]*)$/
 
 const ACC: Record<string, Accidental> = { '': 0, '#': 1, '##': 2, b: -1, bb: -2 }
 
@@ -123,7 +129,13 @@ function spell(text: string): Omit<ScoreNote, 'id' | 'head' | 'tieTo' | 'tiedFro
 
 const lengthBeats = (length: NoteLength, dots: number) => LENGTH_BEATS[length] * (2 - 2 ** -dots)
 
-const REST = { notes: [], staccato: false, slurStart: false, slurEnd: false }
+const REST = { notes: [], staccato: false, slurStart: false, slurEnd: false, tuplet: null }
+
+/**
+ * Beats on a grid of 1/48 (thirds and 1/32 notes both land on it): a triplet's 1/3 beats add up to the same
+ * number wherever they are summed, so ties and bar ends match exactly.
+ */
+export const onGrid = (beat: number) => Math.round(beat * 48) / 48
 
 /** Reads a score; throws when a bar of a voice does not add up. */
 export function parseScore(source: ScoreSource): ParsedScore {
@@ -157,7 +169,7 @@ export function parseScore(source: ScoreSource): ParsedScore {
         const push = (e: Omit<ScoreEvent, 'clefChange' | 'clef' | 'beat'>) => {
           events.push({ ...e, beat: at, clefChange, clef: clefAt(at) })
           clefChange = null
-          at += e.beats
+          at = onGrid(at + e.beats)
         }
         const tokens = text.split(/\s+/).filter(Boolean)
         tokens.forEach((token, i) => {
@@ -179,11 +191,13 @@ export function parseScore(source: ScoreSource): ParsedScore {
           const body = token.slice(0, slash)
           const length = m[1] as NoteLength
           const dots = m[2].length
+          const tuplet = m[3] ? 3 : null
           const kind = body === 's' ? 'spacer' : body === 'r' ? 'rest' : 'notes'
           push({
-            beats: lengthBeats(length, dots),
+            beats: lengthBeats(length, dots) * (tuplet ? 2 / 3 : 1),
             length,
             dots,
+            tuplet,
             notes:
               kind === 'notes'
                 ? body.split('+').map((n) => {
@@ -192,9 +206,9 @@ export function parseScore(source: ScoreSource): ParsedScore {
                   })
                 : [],
             kind,
-            staccato: m[3].includes('*'),
-            slurStart: m[3].includes('('),
-            slurEnd: m[3].includes(')'),
+            staccato: m[4].includes('*'),
+            slurStart: m[4].includes('('),
+            slurEnd: m[4].includes(')'),
           })
         })
         if (v === 0) clefs.push(clefAt(bar.from))
@@ -211,7 +225,7 @@ export function parseScore(source: ScoreSource): ParsedScore {
     for (const e of lanes.flat(2))
       for (const n of e.notes) {
         if (!n.tie) continue
-        const into = (starts.get(e.beat + e.beats) ?? []).flatMap((x) => x.notes).find((x) => x.midi === n.midi)
+        const into = (starts.get(onGrid(e.beat + e.beats)) ?? []).flatMap((x) => x.notes).find((x) => x.midi === n.midi)
         if (!into) continue
         into.tiedFrom = n.id
         n.tieTo = into.id

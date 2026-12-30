@@ -173,6 +173,8 @@ export interface BadgeContext {
   sightDays?: number
   /** Akor Okuma Atölyesi levels with every lesson starred, this lesson included. */
   readingLevelsDone?: number[]
+  /** Akor Okuma Atölyesi lessons with a star, this lesson included. */
+  readingStarred?: string[]
 }
 
 /** The key units with sharps and with flats, as unit ids. */
@@ -446,6 +448,20 @@ export const BADGES: Badge[] = [
     description: 'Akor Okuma Atölyesi’nde Eşlik Kalıpları seviyesini bitir',
     icon: '🎯',
     earned: (c) => !!c.readingLevelsDone?.includes(5),
+  },
+  {
+    id: 'colour-master',
+    title: 'Renk Ustası',
+    description: 'Akor Okuma Atölyesi’nde Renkli Akorlar seviyesini bitir',
+    icon: '🌈',
+    earned: (c) => !!c.readingLevelsDone?.includes(9),
+  },
+  {
+    id: 'bach-reader',
+    title: 'Bach Okuru',
+    description: 'Bach’ın iki prelüdünün (BWV 846 ve 999) akor haritasını çıkar',
+    icon: '🎼',
+    earned: (c) => ['read-10-1', 'read-10-2'].every((id) => c.readingStarred?.includes(id)),
   },
   {
     id: 'postman',

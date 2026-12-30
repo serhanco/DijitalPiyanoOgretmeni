@@ -6,7 +6,9 @@
 // against the score data by the tests.
 
 import type { NoteLesson } from '../noteHunter/lessons'
+import { COLOUR_LEVEL } from './colourLessons'
 import { HARMONY_LEVELS } from './harmonyLessons'
+import { MASTER_LEVEL } from './masterLessons'
 import { art, card, excerpt, readingLesson, score, step } from './kit'
 import type { ReadStaff } from './voicing'
 
@@ -644,6 +646,8 @@ const POST_TEXTS: Record<number, string> = {
   6: 'Yedili akorlar ve çevrimleri; altın zarflarda Bach ve Beethoven',
   7: 'Tonda dereceler: I, IV, V, vi…',
   8: 'Dört ölçülük akor ilerlemeleri',
+  9: 'Renkli akorların sembolleri: Csus4 mü, Csus2 mi, C6 mı?',
+  10: 'Çevrimli semboller; altın zarflarda Bach, Chopin, Satie ve Ay Işığı',
 }
 
 /** Akor Postası's round for a level: fifteen envelopes, three hearts. */
@@ -690,6 +694,8 @@ export const READING_LEVELS: ReadingLevel[] = [
     lessons: [L4_1, L4_2, L4_3, L4_4, L4_5, L4_6],
   },
   ...HARMONY_LEVELS,
+  COLOUR_LEVEL,
+  MASTER_LEVEL,
 ].map((l) => ({ ...l, post: postLesson(l.level) }))
 
 export const READING_LESSONS: NoteLesson[] = READING_LEVELS.flatMap((l) => l.lessons)

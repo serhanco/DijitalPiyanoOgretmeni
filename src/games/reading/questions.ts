@@ -8,7 +8,17 @@
 // the tests can check every answer against the notes drawn. Pure.
 
 import type { SoundPart } from '../../audio/earSound'
-import { chordTones, type ChordQuality, INVERSION_LABELS, type Inversion } from '../../music/chords'
+import {
+  chordTones,
+  type ChordQuality,
+  INVERSION_LABELS,
+  type Inversion,
+  PLAYED_QUALITIES,
+  toneSteps,
+  toneWords,
+  TRIAD_OF,
+} from '../../music/chords'
+import { colourHow, colourKin, isColour } from './colour'
 import { diatonicIndex, LETTER_SEMITONES, LETTERS, parseNote, pitchClass } from '../../music/notes'
 import { parseTonic, type SpelledNote } from '../../music/scales'
 import type { ChoiceQuestion, ChordArtItem, Illustration, KeyQuestion, Question } from '../theory/quiz'
@@ -21,7 +31,7 @@ export const ASK_LABELS: Record<Ask, string> = {
   name: 'Akorun adı',
   root: 'Kökü bulmak',
   inversion: 'Çevrimi bulmak',
-  quality: 'Renk (majör, minör)',
+  quality: 'Akorun rengi ve türü',
   symbol: 'Akor sembolleri',
   gap: 'Boşluk kuralı',
   parts: 'Kök, üçlü, beşli',
@@ -41,6 +51,28 @@ export const ASK_LABELS: Record<Ask, string> = {
 }
 
 const QUALITY_WORDS: Partial<Record<ChordQuality, string>> = { major: 'Majör', minor: 'Minör', dim: 'Eksik' }
+
+/** A chord's kind as the "rengi ne?" questions name it. */
+export const KIND_WORDS: Record<ChordQuality, string> = {
+  major: 'Majör',
+  minor: 'Minör',
+  dim: 'Eksik',
+  dom7: 'Dominant 7',
+  maj7: 'Majör 7',
+  min7: 'Minör 7',
+  dim7: 'Eksik 7',
+  hdim7: 'Yarım Eksik 7',
+  aug: 'Artık',
+  sus2: 'sus2',
+  sus4: 'sus4',
+  maj6: 'Altılı (6)',
+  min6: 'Minör 6',
+  add9: 'add9',
+  dom9: 'Dokuzlu (9)',
+  maj9: 'Majör 9',
+  min9: 'Minör 9',
+  power: 'Güç akoru (5)',
+}
 
 const pc = (n: Pick<SpelledNote, 'letter' | 'acc'>) => pitchClass(LETTER_SEMITONES[n.letter] + n.acc)
 const tonePcs = (c: ReadChord) => chordTones(c.root, c.quality, 4).map(pc)
@@ -77,6 +109,17 @@ export function otherColour(c: ReadChord): ReadChord {
     min7: 'dom7',
     dim7: 'hdim7',
     hdim7: 'dim7',
+    // Renkli akorlar: the neighbour a reader mistakes it for.
+    aug: 'major',
+    sus2: 'sus4',
+    sus4: 'sus2',
+    maj6: 'min6',
+    min6: 'maj6',
+    add9: 'dom9',
+    dom9: 'maj9',
+    maj9: 'dom9',
+    min9: 'dom9',
+    power: 'major',
   }
   return { ...c, quality: flip[c.quality] }
 }
@@ -102,18 +145,6 @@ export function sharingTwo(c: ReadChord): ReadChord[] {
   return out
 }
 
-/** The triad a seventh chord is built on. */
-const TRIAD_UNDER: Record<ChordQuality, ChordQuality> = {
-  major: 'major',
-  minor: 'minor',
-  dim: 'dim',
-  dom7: 'major',
-  maj7: 'major',
-  min7: 'minor',
-  dim7: 'dim',
-  hdim7: 'dim',
-}
-
 /** Chords to fill the options with when the rules give too few. */
 const COMMON = ['C', 'F', 'G', 'Am', 'Dm', 'Em', 'D', 'A', 'E', 'Bb', 'Cm', 'Gm', 'Fm', 'Bm']
 const commonChord = (s: string): ReadChord => {
@@ -132,7 +163,16 @@ export function neighbourChord(c: ReadChord, step: 1 | -1): ReadChord {
  * root, the other colour, a chord sharing two notes); `root` other roots in the same colour, a letter off
  * first, for lessons that have not met the colours yet.
  */
-export type Distract = 'colour' | 'root'
+export type Distract = 'colour' | 'root' | 'renkli'
+
+/**
+ * Look-alikes split into the kinds a learner has met (the triads and sevenths, the lesson's own) and the
+ * renkli ones still to come: Lam9 is no option before the ninths are taught.
+ */
+function byKnown<T extends { chord: ReadChord }>(kin: T[], pool: ReadChord[]): [T[], T[]] {
+  const known = new Set<ChordQuality>([...PLAYED_QUALITIES, ...pool.map((p) => p.quality)])
+  return [kin.filter((k) => known.has(k.chord.quality)), kin.filter((k) => !known.has(k.chord.quality))]
+}
 
 /** Wrong chords for a chord, the most tempting first, each with its trap. */
 export function wrongChords(
@@ -156,10 +196,18 @@ export function wrongChords(
     for (const s of shuffleWith(COMMON, random)) if (commonChord(s).quality === c.quality) add(commonChord(s))
     return out.slice(0, count)
   }
+  // Renkli akorlar: what a reader takes the chord for (a lesson of them asks the plain triads that way too).
+  if (mode === 'renkli' || isColour(c.quality)) {
+    const [known, later] = byKnown(colourKin(c), pool)
+    for (const k of known) add(k.chord, k.trap)
+    for (const p of shuffleWith(pool, random)) add({ ...p, inversion: 0 })
+    for (const k of later) add(k.chord, k.trap)
+    for (const s of shuffleWith(COMMON, random)) add(commonChord(s))
+    return out.slice(0, count)
+  }
   if (c.inversion) add(bassAsRoot(c), 'bass')
   // A seventh chord: the triad under it first (the fourth note overlooked).
-  if (chordTones(c.root, c.quality, 4).length === 4)
-    add({ ...c, quality: TRIAD_UNDER[c.quality], inversion: 0 }, 'triad')
+  if (chordTones(c.root, c.quality, 4).length === 4) add({ ...c, quality: TRIAD_OF[c.quality], inversion: 0 }, 'triad')
   add(otherColour(c), 'colour')
   for (const s of shuffleWith(sharingTwo(c), random)) add(s, 'shared')
   for (const s of shuffleWith(COMMON, random)) add(commonChord(s))
@@ -206,6 +254,9 @@ const rootPosition = (c: ReadChord) => chordTones(c.root, c.quality, 4)
 function rootHow(v: Voicing): string {
   const root = noteName(v.chord.root)
   if (v.broken) return `Notaları topla ve kardan adama diz (${names(rootPosition(v.chord))}): kök ${root}.`
+  // Renkli akorlar (an augmented chord stacks in thirds like a triad): the lowest note is the root.
+  if (isColour(v.chord.quality) && v.chord.quality !== 'aug' && !v.chord.inversion)
+    return v.staff === 'grand' ? `Sol elin notası kök: ${root}.` : `Renkli akorda kök en alttaki notadır: ${root}.`
   if (v.staff === 'grand') return `Sağ eldeki notaları kardan adama diz: kök ${root}.`
   if (v.chord.inversion && rootPosition(v.chord).length === 4)
     return `Yan yana iki notaya (ikiliye) bak: üstteki nota kök: ${root}.`
@@ -236,7 +287,7 @@ export function nameQuestion(
     art: art(v),
     options: [readName(v.chord), ...wrong.map((w) => readName(w.chord))],
     answer: 0,
-    explain: `${rootHow(v)}${colour} ${readName(v.chord)}.`,
+    explain: isColour(quality) ? `${rootHow(v)} ${colourHow(v.chord)}` : `${rootHow(v)}${colour} ${readName(v.chord)}.`,
     read: { ...meta(v, 'name'), traps: trapsOf(wrong.map((w) => w.trap)) },
     solvedSound: voicingSound(v),
     optionSounds: [voicingSound(v), ...wrong.map(() => null)],
@@ -307,8 +358,14 @@ const SEVENTH_WORDS: Partial<Record<ChordQuality, { word: string; how: string }>
 }
 
 /** "Majör mü, minör mü?" (and "eksik mi?" when the lesson has diminished chords); the colour of a seventh chord. */
-export function qualityQuestion(v: Voicing, withDim = false): ChoiceQuestion {
+export function qualityQuestion(
+  v: Voicing,
+  withDim = false,
+  mode: Distract = 'colour',
+  pool: ReadChord[] = [],
+): ChoiceQuestion {
   const quality = v.chord.quality
+  if (isColour(quality) || mode === 'renkli') return colourKindQuestion(v, pool)
   const seventh = SEVENTH_WORDS[quality]
   if (seventh) {
     const words = (withDim ? ['dom7', 'maj7', 'min7', 'dim7', 'hdim7'] : ['dom7', 'maj7', 'min7']).map(
@@ -345,21 +402,62 @@ export function qualityQuestion(v: Voicing, withDim = false): ChoiceQuestion {
   }
 }
 
+/** "Bu akorun türü ne?" for a renkli akor: sus4 against sus2 and the triad, 6 against the triad and maj7… */
+function colourKindQuestion(v: Voicing, pool: ReadChord[]): ChoiceQuestion {
+  const right = KIND_WORDS[v.chord.quality]
+  const wrong: { word: string; trap?: Trap }[] = []
+  const add = (word: string, trap?: Trap) => {
+    if (word !== right && !wrong.some((w) => w.word === word)) wrong.push({ word, trap })
+  }
+  // Kinds on the same root only (a twin is another root's chord, not another kind), the lesson's own first.
+  const kin = colourKin(v.chord).filter((k) => k.trap !== 'twin')
+  const known = new Set(pool.map((p) => p.quality))
+  for (const k of kin) if (known.has(k.chord.quality)) add(KIND_WORDS[k.chord.quality], k.trap)
+  for (const k of kin) add(KIND_WORDS[k.chord.quality], k.trap)
+  for (const p of pool) add(KIND_WORDS[p.quality])
+  const picked = wrong.slice(0, 2)
+  return {
+    type: 'choice',
+    topic: 'quality',
+    prompt: 'Bu akorun türü ne?',
+    art: art(v),
+    options: [right, ...picked.map((w) => w.word)],
+    answer: 0,
+    explain: colourHow(v.chord),
+    read: { ...meta(v, 'quality'), traps: trapsOf(picked.map((w) => w.trap)) },
+    solvedSound: voicingSound(v),
+  }
+}
+
 /** "Sembolü hangisi?": C, C/E, Am/C… among the root-position one, the bass-as-root one and the other colour. */
-export function symbolQuestion(v: Voicing, random: () => number): ChoiceQuestion {
+export function symbolQuestion(
+  v: Voicing,
+  random: () => number,
+  mode: Distract = 'colour',
+  pool: ReadChord[] = [],
+): ChoiceQuestion {
   const c = v.chord
   const size = rootPosition(c).length
-  const tries: { chord: ReadChord; trap: Trap }[] = [
-    ...(c.inversion ? [{ chord: bassAsRoot(c), trap: 'bass' as const }] : []),
-    {
-      chord: { ...c, inversion: (c.inversion ? 0 : 1 + Math.floor(random() * (size - 1))) as Inversion },
-      trap: 'inversion',
-    },
-    { chord: otherColour(c), trap: 'colour' },
-    { chord: { ...c, inversion: ((c.inversion + 1) % size) as Inversion }, trap: 'inversion' },
-  ]
+  const renkli = mode === 'renkli' || isColour(c.quality)
+  const [known, later] = byKnown(colourKin(c), pool)
+  const tries: { chord: ReadChord; trap?: Trap }[] = renkli
+    ? [
+        ...(c.inversion ? [{ chord: { ...c, inversion: 0 as Inversion }, trap: 'inversion' as const }] : []),
+        ...known,
+        ...shuffleWith(pool, random).map((p) => ({ chord: { ...p, inversion: 0 as Inversion } })),
+        ...later,
+      ]
+    : [
+        ...(c.inversion ? [{ chord: bassAsRoot(c), trap: 'bass' as const }] : []),
+        {
+          chord: { ...c, inversion: (c.inversion ? 0 : 1 + Math.floor(random() * (size - 1))) as Inversion },
+          trap: 'inversion',
+        },
+        { chord: otherColour(c), trap: 'colour' },
+        { chord: { ...c, inversion: ((c.inversion + 1) % size) as Inversion }, trap: 'inversion' },
+      ]
   const right = letterSymbol(c)
-  const wrong: { text: string; trap: Trap }[] = []
+  const wrong: { text: string; trap?: Trap }[] = []
   for (const t of tries) {
     const text = letterSymbol(t.chord)
     if (text !== right && !wrong.some((w) => w.text === text)) wrong.push({ text, trap: t.trap })
@@ -373,7 +471,9 @@ export function symbolQuestion(v: Voicing, random: () => number): ChoiceQuestion
     art: art(v),
     options: [right, ...picked.map((w) => w.text)],
     answer: 0,
-    explain: `${readName(c)}${c.inversion ? `, altta ${noteName(bass)}` : ''}: ${right}.`,
+    explain: renkli
+      ? `${colourHow(c)} Sembolü ${right}.`
+      : `${readName(c)}${c.inversion ? `, altta ${noteName(bass)}` : ''}: ${right}.`,
     read: { ...meta(v, 'symbol'), traps: trapsOf(picked.map((w) => w.trap)) },
     solvedSound: voicingSound(v),
   }
@@ -401,16 +501,15 @@ export function gapQuestion(v: Voicing): ChoiceQuestion {
   }
 }
 
-const PART_WORDS = ['Kök', 'Üçlü', 'Beşli', 'Yedili']
-
 /** "Renkli nota akorun neresi?": root, third or fifth of the chord, wherever it is written. */
 export function partsQuestion(v: Voicing, random: () => number): ChoiceQuestion {
   const tones = rootPosition(v.chord)
   const at = Math.floor(random() * v.notes.length)
   const note = v.notes[at]
   const part = tones.findIndex((t) => t.letter === note.letter && t.acc === note.acc)
-  const words = PART_WORDS.slice(0, tones.length)
-  const steps = (LETTERS.indexOf(note.letter) - LETTERS.indexOf(v.chord.root.letter) + 7) % 7
+  const words = toneWords(v.chord.quality)
+  // Letters above the root, an octave added for a ninth (kökten 8 nota yukarıda).
+  const steps = toneSteps(v.chord.quality)[part][1]
   return {
     type: 'choice',
     topic: 'parts',
@@ -418,7 +517,7 @@ export function partsQuestion(v: Voicing, random: () => number): ChoiceQuestion 
     art: art(v, { pointer: at }),
     options: [words[part], ...words.filter((_, i) => i !== part)],
     answer: 0,
-    explain: `Renkli nota ${noteName(note)}. Kök ${noteName(v.chord.root)}${part ? `; ${noteName(note)} kökten ${steps} nota yukarıda` : ''}: ${words[part].toLowerCase()}.`,
+    explain: `Renkli nota ${noteName(note)}. Kök ${noteName(v.chord.root)}${part ? `; ${noteName(note)} kökten ${steps} nota yukarıda` : ''}: ${words[part].toLocaleLowerCase('tr')}.`,
     read: { ...meta(v, 'parts'), noCard: true },
     solvedSound: voicingSound(v),
   }
@@ -538,7 +637,7 @@ export function countQuestion(v: Voicing): ChoiceQuestion {
   return {
     type: 'choice',
     topic: 'count',
-    prompt: 'Bu arpejde kaç farklı nota var?',
+    prompt: v.broken ? 'Bu arpejde kaç farklı nota var?' : 'Bu akorda kaç farklı nota var?',
     art: art(v),
     options: options.map(String),
     answer: 0,

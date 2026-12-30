@@ -113,6 +113,8 @@ const READING_SKILLS: [number, string][] = [
   [6, 'Yedili akorlar'],
   [7, 'Tonda dereceler'],
   [8, 'Akor ilerlemeleri'],
+  [9, 'Renkli akorlar'],
+  [10, 'Usta eserler'],
 ]
 
 export const SALON_SKILLS: SalonSkill[] = [

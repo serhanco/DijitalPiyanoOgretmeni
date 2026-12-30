@@ -8,7 +8,7 @@
 // is answered (`gather`), or over and over on a card ('loop'). Plain SVG.
 
 import type { CSSProperties } from 'react'
-import { chordTones } from '../music/chords'
+import { chordTones, toneWords } from '../music/chords'
 import { LETTERS } from '../music/notes'
 import type { ChordArtItem, Illustration } from '../games/theory/quiz'
 import { readChord } from '../games/reading/read'
@@ -32,7 +32,6 @@ const MIN_WIDTH = 170
 /** SMuFL brace: one em (a staff's height) tall, stretched to the grand staff. */
 const BRACE = '\uE000'
 const ITEM_GAP = 26
-const PART_WORDS = ['kök', 'üçlü', 'beşli', 'yedili']
 
 type StaffNo = 0 | 1
 
@@ -106,7 +105,7 @@ export function ChordArt({
   // Every item is laid out from the same origin, then moved into its place in the row.
   const x = 0
   const layouts: ItemLayout[] = items.map((item) => {
-    const reading = readChord(stacked(item.notes))
+    const reading = readChord(stacked(item.notes), { sixths: item.sixths })
     const tones = reading ? chordTones(reading.root, reading.quality, 4) : []
     const partOf = (n: ArtNote) => tones.findIndex((t) => t.letter === n.letter && t.acc === n.acc)
     const lowest = Math.min(...item.notes.map((n) => n.midi))
@@ -212,6 +211,8 @@ export function ChordArt({
         }
       }
       if (marks.has('parts')) {
+        // Kök, üçlü, beşli; ikili or dörtlü in a suspended chord, dokuzlu in a ninth chord.
+        const words = reading ? toneWords(reading.quality).map((w) => w.toLocaleLowerCase('tr')) : []
         sorted.forEach((p, k) => {
           const part = partOf(p.note)
           if (part < 0) return
@@ -224,11 +225,11 @@ export function ChordArt({
               fontWeight={800}
               fill={part === 0 ? ROOT : SOFT}
             >
-              {PART_WORDS[part]}
+              {words[part]}
             </text>,
           )
         })
-        right += 44
+        right += 48
       }
       if (marks.has('snowman') && sorted.length <= 4) {
         const sx = right + 18

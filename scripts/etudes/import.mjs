@@ -13,6 +13,11 @@
 // part the format cannot hold yet (a tuplet, a key change): the bars kept are checked as usual, and the
 // whole piece is still compared with the MIDI file.
 //
+// `!<file>` after the folder picks the source of one movement in a folder of several (its MIDI file by name).
+//
+// Triplets (three notes in the time of two) are written with a `t` after their length (`G#3/8t`); other
+// tuplets are refused.
+//
 // `@<adaptation>` after the folder (see ADAPTATIONS) moves the notes of a source that is not a piano score,
 // once they have been checked against the MIDI file as written: e.g. BWV 999, which Mutopia has only for
 // guitar, back to the lute original's C minor on the piano's two staves.
@@ -88,7 +93,7 @@ async function download(dir, dest) {
   const files = [...index.matchAll(/href="([^"?/]+\.(?:ly|ily|zip|mid|rdf))"/g)].map((m) => m[1])
   if (!files.length) throw new Error(`${dir}: no files`)
   for (const f of files) {
-    if (f.endsWith('.zip') && !f.endsWith('-lys.zip')) continue
+    if (f.endsWith('.zip') && !f.endsWith('-lys.zip') && !f.endsWith('-mids.zip')) continue
     if (f.endsWith('.mid') && files.some((x) => x.endsWith('-mids.zip'))) continue
     const buf = Buffer.from(await (await fetchOk(MUTOPIA + dir + '/' + f)).arrayBuffer())
     writeFileSync(join(dest, f), buf)
@@ -111,27 +116,45 @@ function walk(dir) {
 const headerField = (text, key) => text.match(new RegExp(`\\b${key}\\s*=\\s*"([^"]*)"`))?.[1] ?? null
 
 /**
+ * Sources under another licence, each approved by the owner for one piece, with the attribution that licence
+ * asks for (written into the data file). Mutopia has the Moonlight Sonata for piano only under CC BY-SA 2.5;
+ * Serhan approved it on 2026-12-30 ("Onay, Ay Işığı CC BY-SA ile"): that data file is the only one shared
+ * under CC BY-SA, every other is Public Domain.
+ */
+const APPROVED = {
+  'BeethovenLv/O27/moonlight': {
+    licence: 'CC BY-SA 2.5',
+    match: /^Creative Commons Attribution-ShareAlike 2\.5$/i,
+    url: 'https://creativecommons.org/licenses/by-sa/2.5/',
+  },
+}
+
+/**
  * Header facts of the main file (or, when its header has no licence, of the file it includes that does);
  * throws unless it is Public Domain.
  */
-function checkLicence(main, files) {
+function checkLicence(main, files, dir) {
   const sources = [main, ...files.filter((f) => f !== main && /\.i?ly$/.test(f))]
   const texts = sources.map((f) => ({ f, text: readFileSync(f, 'utf8') }))
-  const licenceOf = (text) => headerField(text, 'license') ?? headerField(text, 'copyright')
+  const licenceOf = (text) =>
+    headerField(text, 'license') ?? headerField(text, 'copyright') ?? headerField(text, 'mutopiacopyright')
+  const approved = APPROVED[dir]
+  const allowed = (l) => /^public domain$/i.test(l.trim()) || !!approved?.match.test(l.trim())
   const own = texts.find((t) => licenceOf(t.text)) ?? texts[0]
   const licence = licenceOf(own.text)
-  if (!licence || !/^public domain$/i.test(licence.trim()))
+  if (!licence || !allowed(licence))
     throw new Error(`${basename(own.f)}: licence is "${licence ?? 'not given'}", only Public Domain is imported`)
   // Every other licence line in the folder must agree.
   for (const t of texts) {
     const l = licenceOf(t.text)
-    if (l && !/^public domain$/i.test(l.trim())) throw new Error(`${basename(t.f)}: licence is "${l}"`)
+    if (l && !allowed(l)) throw new Error(`${basename(t.f)}: licence is "${l}"`)
   }
   const rdf = files.find((f) => f.endsWith('.rdf'))
   if (rdf) {
     const r = readFileSync(rdf, 'utf8')
     const l = r.match(/<mp:licence>([^<]*)<\/mp:licence>/)?.[1]
-    if (l && !/public domain/i.test(l)) throw new Error(`${basename(rdf)}: catalogue licence is "${l}"`)
+    if (l && !/public domain/i.test(l) && !approved?.match.test(l.trim()))
+      throw new Error(`${basename(rdf)}: catalogue licence is "${l}"`)
   }
   const field = (k) => headerField(own.text, k) ?? headerField(texts[0].text, k)
   return {
@@ -140,7 +163,7 @@ function checkLicence(main, files) {
     opus: field('mutopiaopus') ?? field('opus'),
     source: field('source'),
     typesetter: field('maintainer') ?? field('enteredby'),
-    licence: 'Public Domain',
+    licence: approved && !/^public domain$/i.test(licence.trim()) ? approved.licence : 'Public Domain',
   }
 }
 
@@ -184,6 +207,10 @@ function modernize(main, files) {
     } catch (e) {
       throw new Error(`convert-ly failed on ${basename(f)}:\n${e.stderr ?? e.message}`)
     }
+    // Beaming settings LilyPond 2.14 removed (convert-ly leaves them): they only draw beams, which are not read.
+    const text = readFileSync(f, 'utf8')
+    const kept = text.replace(/#\((?:override|revert)-auto-beam-setting\s+'\([^)]*\)[^)]*\)/g, '')
+    if (kept !== text) writeFileSync(f, kept)
   }
 }
 
@@ -277,6 +304,32 @@ const accText = (alt) => ({ '-1': 'bb', '-1/2': 'b', 0: '', '1/2': '#', 1: '##' 
 /** Written length of `log` and `dots`, in wholes. */
 const nominal = (log, dots) => new Frac(2 ** (dots + 1) - 1, 2 ** (log + dots))
 
+const TWO_THIRDS = new Frac(2, 3)
+
+/** 3 for a triplet (written length × 2/3), null for a plain note; throws for any other tuplet. */
+function tupletOf(log, dots, len, mom) {
+  const written = nominal(log, dots)
+  if (written.eq(len)) return null
+  if (written.mul(TWO_THIRDS).eq(len)) return 3
+  throw new Error(`tuplet at ${mom}: only triplets are supported`)
+}
+
+/** Lengths that write a gap: plain ones, then triplet eighths for what plain lengths cannot write. */
+function gapLengths(len) {
+  const eighth = new Frac(1, 12)
+  let plain = len
+  let triplets = 0
+  for (; triplets < 3 && !plain.zero; triplets++) {
+    try {
+      return [...splitLength(plain), ...Array.from({ length: triplets }, () => ({ log: 3, dots: 0, tuplet: 3 }))]
+    } catch {
+      plain = plain.sub(eighth)
+    }
+  }
+  if (plain.zero) return Array.from({ length: triplets }, () => ({ log: 3, dots: 0, tuplet: 3 }))
+  return splitLength(len)
+}
+
 /** Lengths that write `len` (a gap or a note split at a bar line), longest first. */
 function splitLength(len) {
   const out = []
@@ -292,7 +345,7 @@ function splitLength(len) {
   return out
 }
 
-const durText = ({ log, dots }) => LENGTH[log] + '.'.repeat(dots)
+const durText = ({ log, dots, tuplet }) => LENGTH[log] + '.'.repeat(dots) + (tuplet ? 't' : '')
 
 function keyOf(events) {
   const key = events.find((e) => e.type === 'key')
@@ -348,7 +401,7 @@ function voiceEvents(lines) {
       const len = e.notes[0].len
       if (e.notes.some((n) => !n.len.eq(len))) throw new Error(`notes of one chord with different lengths at ${e.mom}`)
       const n0 = e.notes[0]
-      if (!nominal(n0.log, n0.dots).eq(len)) throw new Error(`tuplet at ${e.mom}: not supported yet`)
+      const tuplet = tupletOf(n0.log, n0.dots, len, e.mom)
       if (e.fingers.length && e.notes.length === 1 && !n0.finger) n0.finger = e.fingers[0]
       if (e.tie) for (const n of e.notes) n.tie = true
       out.push({
@@ -356,6 +409,7 @@ function voiceEvents(lines) {
         len,
         log: n0.log,
         dots: n0.dots,
+        tuplet,
         notes: e.notes.sort((a, b) => a.midi - b.midi),
         slurStart: e.slur.includes(-1) || e.notes.some((n) => n.slur.includes(-1)),
         slurEnd: e.slur.includes(1) || e.notes.some((n) => n.slur.includes(1)),
@@ -365,7 +419,9 @@ function voiceEvents(lines) {
       })
     } else {
       const r = e.rest
-      out.push({ mom: e.mom, len: r.len, log: r.log, dots: r.dots, notes: [], rest: r.kind, clef: e.clef })
+      // A rest or skip of several bars (`s1*4`, `R1*4`) is split into plain lengths later.
+      const tuplet = nominal(r.log, r.dots).mul(TWO_THIRDS).eq(r.len) ? 3 : null
+      out.push({ mom: e.mom, len: r.len, log: r.log, dots: r.dots, tuplet, notes: [], rest: r.kind, clef: e.clef })
     }
   }
   return out
@@ -401,8 +457,9 @@ function staffLanes(voices, barStarts, end, what) {
         const room = barEnd(b).sub(at)
         const take = left.cmp(room) <= 0 ? left : room
         const last = take.eq(left)
-        const whole = take.eq(e.len) && e.mom.eq(at) && nominal(e.log, e.dots).eq(e.len)
-        const parts = whole ? [{ log: e.log, dots: e.dots, len: e.len }] : splitLength(take)
+        const whole = take.eq(e.len) && e.mom.eq(at) && (e.tuplet || nominal(e.log, e.dots).eq(e.len))
+        if (e.tuplet && !whole) throw new Error(`${what}: a triplet note across a bar line at ${e.mom}`)
+        const parts = whole ? [{ log: e.log, dots: e.dots, len: e.len, tuplet: e.tuplet }] : splitLength(take)
         parts.forEach((p, i) => {
           const final = last && i === parts.length - 1
           out.push({
@@ -411,6 +468,7 @@ function staffLanes(voices, barStarts, end, what) {
             len: p.len,
             log: p.log,
             dots: p.dots,
+            tuplet: p.tuplet ?? null,
             bar: b,
             notes: e.notes.map((n) => ({ ...n, tie: final ? n.tie && !past : true })),
             slurStart: e.slurStart && out.length === 0,
@@ -457,7 +515,7 @@ function staffLanes(voices, barStarts, end, what) {
       const tokens = []
       let at = barStarts[b]
       const gap = (to) => {
-        if (to.cmp(at) > 0) for (const p of splitLength(to.sub(at))) tokens.push(`s/${durText(p)}`)
+        if (to.cmp(at) > 0) for (const p of gapLengths(to.sub(at))) tokens.push(`s/${durText(p)}`)
         at = to
       }
       for (const e of events) {
@@ -575,16 +633,23 @@ function pitchesOf(lines) {
   // A note tied from the one before sounds as one MIDI note: leave it out.
   const tiedTo = new Set()
   const sounding = new Set()
+  const holding = new Map()
   const tieAt = new Set(lines.filter((l) => l.type === 'tie').map((l) => `${l.staff}/${l.voice}/${l.mom}`))
   for (const l of lines) {
     if (l.type !== 'note') continue
     const [pitch, , , , , , len, arts] = l.f
     const end = l.mom.add(Frac.parse(len))
     const here = `${l.staff}/${l.voice}/${pitch}/${l.mom}`
-    // Two voices of a staff on one key sound once.
+    // Two voices of a staff on one key sound once; so does a key struck again while another voice of the staff
+    // still holds it (LilyPond's MIDI file keeps the held note: Moonlight bar 9, a triplet's E under the tune's).
     const unison = `${l.staff}/${pitch}/${l.mom}/${l.grace}`
-    if (!tiedTo.has(here) && !sounding.has(unison)) out.push(+pitch)
+    const held = (holding.get(`${l.staff}/${pitch}`) ?? []).some(
+      (h) => h.voice !== l.voice && h.from.cmp(l.mom) < 0 && h.to.cmp(l.mom) > 0,
+    )
+    if (!tiedTo.has(here) && !sounding.has(unison) && !(held && l.grace.zero)) out.push(+pitch)
     sounding.add(unison)
+    const k = `${l.staff}/${pitch}`
+    holding.set(k, [...(holding.get(k) ?? []), { voice: l.voice, from: l.mom, to: end }])
     if ((arts ?? '').split(',').includes('tie') || tieAt.has(`${l.staff}/${l.voice}/${l.mom}`))
       tiedTo.add(`${l.staff}/${l.voice}/${pitch}/${end}`)
   }
@@ -595,14 +660,26 @@ function pitchesOf(lines) {
  * Compares the notes with Mutopia's MIDI file, which plays the repeats
  * either once or twice: one of the two readings must match it note for note.
  */
-function crossCheck(readings, files) {
-  const mid = files.find((f) => f.endsWith('.mid'))
+function crossCheck(readings, files, main) {
+  // One movement of several: its own MIDI file (moonlight1-a4.ly plays as moonlight1.mid).
+  const stem = basename(main, '.ly').replace(/-(a4|let)$/, '')
+  const mids = files.filter((f) => f.endsWith('.mid'))
+  const mid = mids.find((f) => basename(f, '.mid') === stem) ?? mids[0]
   if (!mid) throw new Error('no MIDI file to compare with')
   const theirs = midiNotes(readFileSync(mid)).map((n) => n.pitch)
   const key = (xs) => [...xs].sort((a, b) => a - b).join(',')
   if (readings.some((r) => key(r) === key(theirs))) return `MIDI agrees (${theirs.length} notes)`
+  // Which pitches differ, and by how many notes (+ here, − there), for the closer reading.
+  const count = (xs) => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map())
+  const best = [...readings].sort((a, b) => Math.abs(a.length - theirs.length) - Math.abs(b.length - theirs.length))[0]
+  const [mine, other] = [count(best), count(theirs)]
+  const diff = [...new Set([...mine.keys(), ...other.keys()])]
+    .map((p) => [p, (mine.get(p) ?? 0) - (other.get(p) ?? 0)])
+    .filter(([, d]) => d)
+    .map(([p, d]) => `${p}:${d > 0 ? '+' : ''}${d}`)
   throw new Error(
-    `the notes differ from ${basename(mid)}: ${readings.map((r) => r.length).join(' / ')} here, ${theirs.length} there`,
+    `the notes differ from ${basename(mid)}: ${readings.map((r) => r.length).join(' / ')} here, ` +
+      `${theirs.length} there (pitch:difference ${diff.join(' ')})`,
   )
 }
 
@@ -619,6 +696,14 @@ const ADAPTATIONS = {
     split: true,
     note: 'Gitar dizgisinden (Re minör) Bach’ın lavta özgünündeki Do minöre taşındı; üst ses sağ ele, bas sol ele.',
   },
+}
+
+/**
+ * Keys written as the major of the same signature: Mutopia's Moonlight Sonata has `\key e \major`, but the
+ * movement is in C sharp minor (it starts and ends on C♯ minor, its bass on C♯).
+ */
+const KEY_FIXES = {
+  'BeethovenLv/O27/moonlight': 'C#m',
 }
 
 const NATURAL = [0, 2, 4, 5, 7, 9, 11]
@@ -698,10 +783,16 @@ function emit(id, dir, meta, score) {
     ...meta,
     ...rest,
   }
+  const approved = APPROVED[dir]
+  const licence =
+    meta.licence === 'Public Domain'
+      ? 'Public Domain'
+      : `Creative Commons Attribution-ShareAlike 2.5 (${approved.url}): typeset by ${meta.typesetter} for the\n` +
+        `// Mutopia Project; this file is shared under the same licence`
   const text =
     `// Generated by scripts/etudes/import.mjs from the Mutopia Project (${dir}` +
     `${score.excerpt ? `, bars ${score.excerpt.from}-${score.excerpt.to} of ${score.excerpt.of}` : ''}).\n` +
-    `// ${meta.licence}. Do not edit by hand: run the script again.\n\n` +
+    `// ${licence}. Do not edit by hand: run the script again.\n\n` +
     `import type { ScoreSource } from '../score'\n\n` +
     `export const score: ScoreSource = ${JSON.stringify(body, null, 2)}\n`
   mkdirSync(OUT_DIR, { recursive: true })
@@ -712,7 +803,8 @@ function emit(id, dir, meta, score) {
 
 async function importPiece(id, target) {
   const [place, adaptation] = target.split('@')
-  const [dir, bars] = place.split('#')
+  const [where, bars] = place.split('#')
+  const [dir, wanted] = where.split('!')
   const range = bars ? bars.split('-').map(Number) : null
   if (range && (range.length !== 2 || range.some((n) => !Number.isInteger(n))))
     throw new Error(`${target}: write the bars as #from-to`)
@@ -721,15 +813,19 @@ async function importPiece(id, target) {
     await download(dir, work)
     const files = walk(work)
     const sources = files.filter((f) => f.endsWith('.ly'))
-    const main = sources.find((f) => /\\score\b/.test(readFileSync(f, 'utf8'))) ?? sources[0]
-    if (!main) throw new Error(`${dir}: no .ly file`)
-    const meta = checkLicence(main, files)
+    const main = wanted
+      ? sources.find((f) => basename(f, '.ly') === wanted)
+      : (sources.find((f) => /\\score\b/.test(readFileSync(f, 'utf8'))) ?? sources[0])
+    if (!main) throw new Error(`${dir}: no ${wanted ? `${wanted}.ly` : '.ly'} file`)
+    const meta = checkLicence(main, files, dir)
     modernize(main, files)
     const folded = pitchesOf(lilypondEvents(main, work))
     for (const f of files.filter((x) => /\.i?ly$/.test(x))) writeFileSync(f, unfoldScores(readFileSync(f, 'utf8')))
     const lines = lilypondEvents(main, work)
-    const check = crossCheck([folded, pitchesOf(lines)], files)
+    const check = crossCheck([folded, pitchesOf(lines)], files, main)
     const score = convert(adaptation ? adapt(lines, adaptation) : lines, id, range)
+    // A key the typesetter wrote by its relative major's signature (the notes say which).
+    if (KEY_FIXES[dir]) score.key = KEY_FIXES[dir]
     emit(id, dir, { ...meta, ...(adaptation && { adapted: ADAPTATIONS[adaptation].note }) }, score)
     const s = score.stats
     const which = score.excerpt

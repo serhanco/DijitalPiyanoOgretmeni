@@ -5,6 +5,7 @@
 // the notes as printed. Pure.
 
 import type { SoundPart } from '../../audio/earSound'
+import { colourKin, isColour } from './colour'
 import { chordTones, INVERSION_LABELS, type Inversion } from '../../music/chords'
 import { parseScore, type ParsedScore, type ScoreEvent, type ScoreNote } from '../etudes/score'
 import type { ChoiceQuestion, Illustration } from '../theory/quiz'
@@ -272,6 +273,8 @@ export function excerptQuestion(ex: Excerpt, random: () => number): ChoiceQuesti
   } else if (ex.ask === 'symbol') {
     const right = letterSymbol(chord)
     const tries: [string, Trap][] = [
+      // A renkli akor (Beethoven's G♯sus4): what a reader takes it for first.
+      ...(isColour(chord.quality) ? colourKin(chord).map((k): [string, Trap] => [letterSymbol(k.chord), k.trap]) : []),
       [letterSymbol(bassAsRoot(chord)), 'bass'],
       [letterSymbol({ ...chord, inversion: 0 }), 'inversion'],
       [letterSymbol(otherColour(chord)), 'colour'],

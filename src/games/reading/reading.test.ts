@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ChordQuality, INVERSION_LABELS } from '../../music/chords'
+import { chordTones, INVERSION_LABELS, toneSteps, toneWords, TRIAD_OF } from '../../music/chords'
 import { LETTER_SEMITONES, pitchClass } from '../../music/notes'
 import type { SpelledNote } from '../../music/scales'
 import { parseScore } from '../etudes/score'
@@ -9,6 +9,7 @@ import { score as chopin20 } from '../etudes/data/chopin-28-20'
 import type { ChoiceQuestion, Question } from '../theory/quiz'
 import { QuizSession } from '../theory/quiz'
 import { buildReading } from './build'
+import { colourHow, colourKin } from './colour'
 import { barChord, excerptEvents, excerptNotes, excerptQuestion, pieceScore } from './excerpts'
 import { findProgression, numeralChord, numeralOf, parseKey } from './harmony'
 import {
@@ -22,7 +23,7 @@ import {
 } from './lessons'
 import { classifyBar } from './patterns'
 import { findPiece, READING_PIECES } from './pieces'
-import { bassAsRoot, otherColour, sharingTwo, wrongChords } from './questions'
+import { bassAsRoot, KIND_WORDS, otherColour, sharingTwo, wrongChords } from './questions'
 import { letterSymbol, noteName, parseSymbol, type ReadChord, readChord, readName, sameChord, slashName } from './read'
 import { summarizeReading } from './report'
 import type { Excerpt } from './spec'
@@ -75,8 +76,35 @@ describe('reading a chord from its notes', () => {
     expect(read('C4 E4')).toBeNull()
     expect(read('C4 D4 E4')).toBeNull()
     expect(read('C4 E4 G4 F#4')).toBeNull()
-    // The same pitches spelled as no stack of thirds: Do-Mi-La♭ is no chord by its letters.
-    expect(read('C4 E4 Ab4')).toBeNull()
+    // The pitches of Do Majör spelled as no chord: Do-Fa♭-Sol is neither a stack of thirds nor a sus4.
+    expect(read('C4 Fb4 G4')).toBeNull()
+    // Do-Mi-La♭ is a chord by its letters: La♭-Do-Mi, La♭ Artık over its third.
+    expect(letterSymbol(read('C4 E4 Ab4')!)).toBe('A♭+/C')
+  })
+
+  it('reads the renkli akorlar: sus, augmented, sixths, add9, ninths and the power chord', () => {
+    const sym = (notes: string, sixths = false) => {
+      const r = readChord(notesOf(notes), { sixths })
+      return r && letterSymbol(r)
+    }
+    expect(sym('C4 F4 G4')).toBe('Csus4')
+    expect(sym('C4 D4 G4')).toBe('Csus2')
+    // The same three notes over Sol: Sol-Do-Re, Gsus4. The lowest note names a sus chord.
+    expect(sym('G3 C4 D4')).toBe('Gsus4')
+    expect(sym('C4 E4 G#4')).toBe('C+')
+    expect(sym('E4 G#4 C5')).toBe('C+/E')
+    expect(sym('C4 E4 G4 D5')).toBe('Cadd9')
+    expect(sym('C4 D4 E4 G4')).toBe('Cadd9')
+    expect(sym('C3 E3 G3 Bb3 D4')).toBe('C9')
+    expect(sym('C3 E3 G3 B3 D4')).toBe('Cmaj9')
+    expect(sym('A3 C4 E4 G4 B4')).toBe('Am9')
+    expect(sym('C3 G3')).toBe('C5')
+    expect(sym('C3 G3 C4')).toBe('C5')
+    // Do-Mi-Sol-La: a Lam7 over its third by the thirds, Do6 for the reader of sixths.
+    expect(sym('C4 E4 G4 A4')).toBe('Am7/C')
+    expect(sym('C4 E4 G4 A4', true)).toBe('C6')
+    expect(sym('C4 Eb4 G4 A4', true)).toBe('Cm6')
+    expect(sym('A3 C4 E4 G4', true)).toBe('Am7')
   })
 
   it('writes and reads back symbols and solfège names', () => {
@@ -124,6 +152,38 @@ describe('the wrong options', () => {
       expect(wrong.every((w) => w.chord.quality === 'major')).toBe(true)
       expect(wrong[0].trap).toBe('neighbour')
     }
+  })
+})
+
+describe('the renkli akorlar', () => {
+  it('are taken for the chords readers mistake them for', () => {
+    const kin = (s: string) => colourKin(parseSymbol(s)).map((k) => `${letterSymbol(k.chord)}:${k.trap}`)
+    expect(kin('Csus4').slice(0, 3)).toEqual(['Csus2:sus', 'C:colour', 'Fsus2:twin'])
+    expect(kin('Csus2').slice(0, 3)).toEqual(['Csus4:sus', 'C:colour', 'Gsus4:twin'])
+    expect(kin('C6')[0]).toBe('Am7:twin')
+    expect(kin('Am7')[0]).toBe('C6:twin')
+    expect(kin('Dm6')).toContain('Bø7:twin')
+    expect(kin('Cadd9')[0]).toBe('C:added')
+    expect(kin('C9')[0]).toBe('C7:added')
+    expect(kin('C+')).toContain('E+:twin')
+    // A twin is the same notes: read from its own lowest note, it is the other chord.
+    for (const s of ['Csus4', 'Csus2', 'C6', 'Am7', 'Dm6', 'Gsus4', 'F6']) {
+      const c = parseSymbol(s)
+      const twin = colourKin(c).find((k) => k.trap === 'twin')!.chord
+      const names = (x: ReadChord) => chordTones(x.root, x.quality, 4).map(noteName).sort()
+      expect(names(twin), s).toEqual(names(c))
+      const notes = blockVoicing(twin, 'treble', seeded(2)).notes
+      expect(letterSymbol(readChord(notes, { sixths: true })!), s).toBe(letterSymbol(twin))
+    }
+  })
+
+  it('name their parts and explain how they are built', () => {
+    expect(toneWords(parseSymbol('Csus4').quality)).toEqual(['Kök', 'Dörtlü', 'Beşli'])
+    expect(toneWords(parseSymbol('Csus2').quality)).toEqual(['Kök', 'İkili', 'Beşli'])
+    expect(toneWords(parseSymbol('C9').quality)).toEqual(['Kök', 'Üçlü', 'Beşli', 'Yedili', 'Dokuzlu'])
+    expect(colourHow(parseSymbol('Csus4'))).toContain('Fa')
+    expect(colourHow(parseSymbol('C6'))).toContain('La')
+    expect(colourHow(parseSymbol('C5'))).toContain('üçlü yok')
   })
 })
 
@@ -188,18 +248,6 @@ describe('voicings', () => {
 const sameKind = (a: ReadChord, b: ReadChord) =>
   a.root.letter === b.root.letter && a.root.acc === b.root.acc && a.quality === b.quality
 
-/** The chord under a numeral by its triad: Dm7 is a ii, G7 a V (the triads the plain numerals name). */
-const TRIAD_OF: Record<ChordQuality, ChordQuality> = {
-  major: 'major',
-  minor: 'minor',
-  dim: 'dim',
-  dom7: 'major',
-  maj7: 'major',
-  min7: 'minor',
-  dim7: 'dim',
-  hdim7: 'dim',
-}
-
 /** The right option of a question, worked out again from the notes it shows. */
 function checkQuestion(q: Question, where: string) {
   const m = q.read!
@@ -210,7 +258,7 @@ function checkQuestion(q: Question, where: string) {
     expect(q.options.length, where).toBeGreaterThanOrEqual(2)
   }
   if (!m.notes || !m.chord) return
-  const reading = readChord(m.notes)
+  const reading = readChord(m.notes, { sixths: m.sixths })
   expect(reading, `${where}: ${m.notes.map(noteName)}`).not.toBeNull()
   // In an accompaniment pattern the chord is named, not its inversion (a walking bass is no inversion).
   const alike = m.texture === 'pattern' ? sameKind(reading!, m.chord) : sameChord(reading!, m.chord)
@@ -237,18 +285,7 @@ function checkQuestion(q: Question, where: string) {
       expect(right, where).toBe(letterSymbol(reading!))
       break
     case 'quality':
-      expect(right, where).toBe(
-        {
-          major: 'Majör',
-          minor: 'Minör',
-          dim: 'Eksik',
-          dom7: 'Dominant 7',
-          maj7: 'Majör 7',
-          min7: 'Minör 7',
-          dim7: 'Eksik 7',
-          hdim7: 'Yarım Eksik 7',
-        }[reading!.quality],
-      )
+      expect(right, where).toBe(KIND_WORDS[reading!.quality])
       break
     case 'gap':
       expect(right, where).toBe(['Boşluk yok', 'Üstte', 'Altta'][reading!.inversion])
@@ -273,7 +310,9 @@ function checkQuestion(q: Question, where: string) {
     case 'picture': {
       const c = q as ChoiceQuestion
       expect(c.optionArt, where).toHaveLength(c.options.length)
-      const drawn = c.optionArt!.map((a) => (a.kind === 'chords' ? readChord(a.items[0].notes) : null))
+      const drawn = c.optionArt!.map((a) =>
+        a.kind === 'chords' ? readChord(a.items[0].notes, { sixths: m.sixths }) : null,
+      )
       expect(sameChord(drawn[0]!, m.chord), where).toBe(true)
       // No wrong picture is the asked chord in disguise.
       for (const d of drawn.slice(1)) expect(d && readName(d), where).not.toBe(readName(m.chord))
@@ -284,7 +323,11 @@ function checkQuestion(q: Question, where: string) {
       if (art.kind !== 'chords') throw new Error(where)
       const note = art.items[0].notes[art.items[0].pointer!]
       const steps = ('cdefgab'.indexOf(note.letter) - 'cdefgab'.indexOf(reading!.root.letter) + 7) % 7
-      expect(right, where).toBe(['Kök', '', 'Üçlü', '', 'Beşli', '', 'Yedili'][steps])
+      // A second above the root is the ninth in a chord that has one (Do add9's Re).
+      const ninth = toneSteps(reading!.quality).some(([, n]) => n === 8)
+      expect(right, where).toBe(
+        ['Kök', ninth ? 'Dokuzlu' : 'İkili', 'Üçlü', 'Dörtlü', 'Beşli', 'Altılı', 'Yedili'][steps],
+      )
       break
     }
   }
@@ -294,8 +337,8 @@ describe('every lesson', () => {
   it('has unique ids, a level each, explanation cards and a quiz', () => {
     const ids = ALL_LESSONS.map((l) => l.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(READING_LEVELS.map((l) => l.lessons.length)).toEqual([5, 3, 6, 6, 7, 5, 5, 5])
-    expect(READING_LEVELS.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    expect(READING_LEVELS.map((l) => l.lessons.length)).toEqual([5, 3, 6, 6, 7, 5, 5, 5, 6, 5])
+    expect(READING_LEVELS.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     for (const l of ALL_LESSONS) {
       expect(l.kind).toBe('reading')
       expect(l.reading!.cards.length, l.id).toBeGreaterThan(0)
@@ -331,6 +374,29 @@ describe('every lesson', () => {
       }
   })
 
+  it('draws on its cards the chords their labels name', () => {
+    let checked = 0
+    for (const lesson of ALL_LESSONS)
+      for (const c of lesson.reading!.cards) {
+        if (c.art?.kind !== 'chords') continue
+        for (const item of c.art.items) {
+          let want: ReadChord | null = null
+          try {
+            want = item.label ? parseSymbol(item.label) : null
+          } catch {
+            continue
+          }
+          if (!want) continue
+          const reading = readChord(item.notes, { sixths: item.sixths })
+          expect(reading && sameChord(reading, want), `${lesson.id}: ${item.notes.map(noteName)} ≠ ${item.label}`).toBe(
+            true,
+          )
+          checked++
+        }
+      }
+    expect(checked).toBeGreaterThan(60)
+  })
+
   it('sounds the chord once read', () => {
     const spec = buildReading(READING_LESSONS[5].reading!, seeded(3))
     for (const q of spec.questions) expect(q.solvedSound?.length).toBeGreaterThan(0)
@@ -344,7 +410,12 @@ describe('bars from real pieces', () => {
 
   it('come from public domain scores that parse', () => {
     for (const s of [bwv846, furElise, chopin20, ...READING_PIECES.map((p) => p.score!)]) {
-      expect(s.licence, s.id).toBe('Public Domain')
+      // Public Domain, but for the approved Moonlight typesetting, which names its typesetter and licence.
+      if (s.id === 'beethoven-27-2') {
+        expect(s.licence).toBe('CC BY-SA 2.5')
+        expect(s.typesetter).toBe('Stewart Holmes')
+        expect(READING_PIECES.find((p) => p.id === s.id)!.origin).toContain('Stewart Holmes')
+      } else expect(s.licence, s.id).toBe('Public Domain')
       expect(parseScore(s).bars.length, s.id).toBe(s.bars)
     }
     expect(bwv846.bars).toBe(35)

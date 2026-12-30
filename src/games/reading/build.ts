@@ -94,7 +94,10 @@ export function stepQuestions(s: ReadStep, random: () => number, last = { symbol
     last.symbol = letterSymbol(chord)
     const shape = shapes()
     const v = voice(chord, staves(), shape, random)
-    out.push(question(ask, s.noFifth ? withoutFifth(v) : v, s, pool, random))
+    const q = question(ask, s.noFifth ? withoutFifth(v) : v, s, pool, random)
+    // Renkli akorlar: Do-Mi-Sol-La over Do is read as Do6 in this step.
+    if (s.sixths && q.read) q.read = { ...q.read, sixths: true }
+    out.push(q)
   }
   return out
 }
@@ -109,9 +112,9 @@ function question(ask: Ask, v: Voicing, s: ReadStep, pool: ReadChord[], random: 
     case 'inversion':
       return inversionQuestion(v)
     case 'quality':
-      return qualityQuestion(v, !!s.withDim)
+      return qualityQuestion(v, !!s.withDim, s.distract, pool)
     case 'symbol':
-      return symbolQuestion(v, random)
+      return symbolQuestion(v, random, s.distract, pool)
     case 'gap':
       return gapQuestion(v)
     case 'parts':

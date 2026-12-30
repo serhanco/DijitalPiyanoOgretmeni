@@ -71,9 +71,17 @@ export type Trap =
   | 'relative'
   /** A degree off by one, or the chord counted from the wrong note. */
   | 'degree'
+  /** Renkli akorlar: a note added or overlooked (Do6 for Do Majör, Sol7 for Sol9). */
+  | 'added'
+  /** The same notes under another name (Do sus2 and Sol sus4; Do6 and La Minör 7). */
+  | 'twin'
+  /** sus2 taken for sus4, or the other way. */
+  | 'sus'
 
 export interface ReadMeta {
   ask: Ask
+  /** Renkli akorlar: four notes like Do-Mi-Sol-La are read as a sixth chord over their lowest note (Do6). */
+  sixths?: boolean
   /** The chord read (none for questions about a single note's place or a picture's shape). */
   chord?: ReadChord
   staff?: ReadStaff

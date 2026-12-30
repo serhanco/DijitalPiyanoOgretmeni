@@ -42,7 +42,7 @@ npm run layout        # Layout suite: every game type on desktop, phone upright 
 npm run piano         # Fake Clavinova: setup wizard, pedal, piano output, offline start, Dokunuş, Ejderha, Deşifre
 npm run cloud         # Phase 17 checks with the fake cloud: two devices, invite link, league, duel, delete account
 npx cap sync android  # After npm run build: copy dist/ into the Android app (built by CI, android.yml)
-LILYPOND=/path/to/lilypond node scripts/etudes/import.mjs <id> <mutopia dir>   # Import an étude (see phase 15a)
+LILYPOND=/path/to/lilypond node scripts/etudes/import.mjs <id> <mutopia dir>[!file][#from-to]   # Import an étude (FAZLAR.md)
 ```
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on every PR, and the layout suite (then
@@ -75,7 +75,8 @@ src/
   games/sight/            (phase 18) Günün Deşifresi: rule-written pieces per level, daily lesson and level progress
   games/reading/          Akor Okuma Atölyesi: read chords from notes, voicings, questions rebuilt each play, levels, report;
                           (part B) patterns.ts accompaniments by rule, harmony.ts keys/numerals/progressions, figures.ts,
-                          tips.ts reading and playing tips, post.ts + postDecks.ts Akor Postası (PostScreen)
+                          tips.ts reading and playing tips, post.ts + postDecks.ts Akor Postası (PostScreen);
+                          (part C) colour.ts colour-chord look-alikes, colourLessons.ts, masterLessons.ts
   games/theory/           Başlangıç unit: QuizSession (cards + quiz), theory content, gradual note lessons
   games/chords/           (phase 8) ChordListener + ChordSession, chord report, arpeggio steps / Arpej Sörfü plan, unit 6
   screens/                Home, NoteHunter, Results (simple state machine in App.tsx, no router)
@@ -116,6 +117,7 @@ Principles:
 | `main`                           | Phases 0–18, R0, Başlangıç, test mode, the rhythm curriculum, the game rounds, live |
 | `claude/project-thread-dvl03v`   | Akor Okuma Atölyesi part A: levels 1–4, three bridge lessons in the chords unit     |
 | `claude/project-thread-dvl03v-b` | Part B (stacked on A): levels 5–8, tips, Akor Postası, Hızlı Okuma, Salon, badges   |
+| `claude/project-thread-dvl03v-c` | Part C (stacked on B): level 9 colour chords, level 10 master works, triplets       |
 
 When a PR is merged, retarget the next one in the stack to `main`. Check live PR state with `gh pr list` before branching.
 
@@ -168,7 +170,7 @@ It writes `rapor.md` / `rapor.json` and screenshots. Warnings (⚠️) and
 `KNOWN` problems (🟠, already reported) do not fail the run; remove a `KNOWN` entry when its fix lands. `LAYOUT_ONLY=space,bird`
 and `LAYOUT_VIEWPORTS=yatay` narrow a run.
 
-`SMOKE_ONLY=chords` plays Başlangıç (it unlocks the others) and then unit 6 (a few minutes instead of the whole curriculum); `SMOKE_ONLY=songs` plays Başlangıç and unit 9 (a section repeat, both hands, the Kanon tempo ladder, Konser); `SMOKE_ONLY=games` plays Nota Treni and the Oyun Salonu; `SMOKE_ONLY=test` checks test mode and the progress code; `SMOKE_ONLY=keys` plays the G major unit and the key circle; `SMOKE_ONLY=etudes` plays the Etüt Kitaplığı; `SMOKE_ONLY=reading` plays the Akor Okuma Atölyesi (locks, a report with a wrong answer, picture answers, level 3 for Akor Gözü, Bach's bars, a pattern lesson, the tips, an Akor Postası round, Hızlı Okuma's minute and the endless post game for their badges, a bridge lesson). Look at the screenshots after UI
+`SMOKE_ONLY=chords` plays Başlangıç (it unlocks the others) and then unit 6 (a few minutes instead of the whole curriculum); `SMOKE_ONLY=songs` plays Başlangıç and unit 9 (a section repeat, both hands, the Kanon tempo ladder, Konser); `SMOKE_ONLY=games` plays Nota Treni and the Oyun Salonu; `SMOKE_ONLY=test` checks test mode and the progress code; `SMOKE_ONLY=keys` plays the G major unit and the key circle; `SMOKE_ONLY=etudes` plays the Etüt Kitaplığı; `SMOKE_ONLY=reading` plays the Akor Okuma Atölyesi (locks, a report with a wrong answer, picture answers, level 3 for Akor Gözü, Bach's bars, a pattern lesson, the tips, an Akor Postası round, Hızlı Okuma's minute and the endless post game for their badges, all of level 9, both Bach lessons and the Moonlight with its credit card, a bridge lesson). Look at the screenshots after UI
 changes. Piano samples fail to load in a sandbox without network; the script ignores
 that error.
 
