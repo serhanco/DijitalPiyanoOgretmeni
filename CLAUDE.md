@@ -45,8 +45,9 @@ npx cap sync android  # After npm run build: copy dist/ into the Android app (bu
 LILYPOND=/path/to/lilypond node scripts/etudes/import.mjs <id> <mutopia dir>[!file][#from-to]   # Import an étude (FAZLAR.md)
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on every PR, and the layout suite (then
-`npm run piano` and `npm run cloud`) in a second job (report in the job summary, screenshots as the `layout-screens`
+CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on every PR; the layout suite in three parts
+on three machines (`LAYOUT_SHARD=1/3` …, reports in the job summaries, screenshots as the `layout-screens-<part>`
+artifacts); and `npm run piano` with `npm run cloud` in the `devices` job (screenshots as the `device-screens`
 artifact). The builds read the repository variables `SUPABASE_URL` and `SUPABASE_ANON_KEY` (`docs/HESAP.md`);
 `supabase-keepalive.yml` pings the project weekly. `deploy.yml` publishes `dist/` to
 GitHub Pages on every push to `main` (requires Settings → Pages → Source: "GitHub Actions"). Vite `base` is `./` so the
@@ -168,7 +169,7 @@ centred (`mapPlace`), and `mapReturns` checks leaving a lesson halfway, reduced 
 sticky bar and the settings sheet.
 It writes `rapor.md` / `rapor.json` and screenshots. Warnings (⚠️) and
 `KNOWN` problems (🟠, already reported) do not fail the run; remove a `KNOWN` entry when its fix lands. `LAYOUT_ONLY=space,bird`
-and `LAYOUT_VIEWPORTS=yatay` narrow a run.
+and `LAYOUT_VIEWPORTS=yatay` narrow a run; `LAYOUT_SHARD=2/3` runs one part and `LAYOUT_LIST=1` prints its cases.
 
 `SMOKE_ONLY=chords` plays Başlangıç (it unlocks the others) and then unit 6 (a few minutes instead of the whole curriculum); `SMOKE_ONLY=songs` plays Başlangıç and unit 9 (a section repeat, both hands, the Kanon tempo ladder, Konser); `SMOKE_ONLY=games` plays Nota Treni and the Oyun Salonu; `SMOKE_ONLY=test` checks test mode and the progress code; `SMOKE_ONLY=keys` plays the G major unit and the key circle; `SMOKE_ONLY=etudes` plays the Etüt Kitaplığı; `SMOKE_ONLY=reading` plays the Akor Okuma Atölyesi (locks, a report with a wrong answer, picture answers, level 3 for Akor Gözü, Bach's bars, a pattern lesson, the tips, an Akor Postası round, Hızlı Okuma's minute and the endless post game for their badges, all of level 9, both Bach lessons and the Moonlight with its credit card, a bridge lesson). Look at the screenshots after UI
 changes. Piano samples fail to load in a sandbox without network; the script ignores

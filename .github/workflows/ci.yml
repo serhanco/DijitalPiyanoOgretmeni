@@ -21,9 +21,14 @@ jobs:
       - run: npm run build
 
   # Every game type on a desktop, an upright phone and a sideways phone: layout checks and screenshots.
+  # Three parts on three machines: the games run in real time, so one machine needs over twelve minutes.
   layout:
     # Pinned: Playwright 1.56 has no Chromium for the ubuntu-latest image (26.04) yet.
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,16 +44,39 @@ jobs:
           for i in $(seq 30); do curl -sf http://localhost:4173/ > /dev/null && exit 0; sleep 1; done
           exit 1
       - run: npm run layout -- layout-screens
-      # Faz 13: a fake Clavinova, the setup wizard, the pedal, the piano output, offline start.
-      - run: npm run piano -- layout-screens/piyano
-        if: always()
-      - run: npm run cloud -- layout-screens/bulut
-        if: always()
+        env:
+          LAYOUT_SHARD: ${{ matrix.part }}/3
       - name: Report
         if: always()
         run: cat layout-screens/rapor.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: layout-screens
+          name: layout-screens-${{ matrix.part }}
           path: layout-screens
+
+  # Faz 13: a fake Clavinova, the setup wizard, the pedal, the piano output, offline start. Faz 17: the fake cloud.
+  devices:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start the preview server
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 30); do curl -sf http://localhost:4173/ > /dev/null && exit 0; sleep 1; done
+          exit 1
+      - run: npm run piano -- device-screens/piyano
+      - run: npm run cloud -- device-screens/bulut
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-screens
+          path: device-screens
