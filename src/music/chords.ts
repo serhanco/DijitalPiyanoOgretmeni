@@ -255,6 +255,15 @@ const NUMERALS: Record<string, { degree: number; quality: ChordQuality }> = {
   V7: { degree: 4, quality: 'dom7' },
   vi: { degree: 5, quality: 'minor' },
   'vii°': { degree: 6, quality: 'dim' },
+  // Seventh chords on the degrees, and the blues' dominant sevenths on I and IV.
+  Imaj7: { degree: 0, quality: 'maj7' },
+  ii7: { degree: 1, quality: 'min7' },
+  iii7: { degree: 2, quality: 'min7' },
+  IVmaj7: { degree: 3, quality: 'maj7' },
+  vi7: { degree: 5, quality: 'min7' },
+  viiø7: { degree: 6, quality: 'hdim7' },
+  I7: { degree: 0, quality: 'dom7' },
+  IV7: { degree: 3, quality: 'dom7' },
 }
 
 /**
@@ -271,6 +280,10 @@ const MINOR_NUMERALS: Record<string, { degree: number; quality: ChordQuality; ra
   VI: { degree: 5, quality: 'major' },
   VII: { degree: 6, quality: 'major' },
   'vii°': { degree: 6, quality: 'dim', raise: true },
+  iiø7: { degree: 1, quality: 'hdim7' },
+  iv7: { degree: 3, quality: 'min7' },
+  VImaj7: { degree: 5, quality: 'maj7' },
+  'vii°7': { degree: 6, quality: 'dim7', raise: true },
 }
 
 /** The triads on the seven degrees of a key, I to vii° (major) or i to vii° (minor, with the harmonic V). */

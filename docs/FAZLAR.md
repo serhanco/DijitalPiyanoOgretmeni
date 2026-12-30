@@ -748,3 +748,52 @@ approved with Moonlight from Mutopia's CC BY-SA typesetting in part C):
   excerpt's answer from the score data), layout cases `read-chords`, `read-picture`, `read-grand`, `read-split`,
   `read-piece`, `read-bridge` with a new check that a picture stays inside its box and clear of the answers,
   `SMOKE_ONLY=reading`.
+
+Akor Okuma Atölyesi, part B (`claude/project-thread-dvl03v-b`, stacked on part A):
+
+- **Levels 5–8** (`games/reading/harmonyLessons.ts` `HARMONY_LEVELS`, 22 lessons `read-5-1` … `read-8-5`): 5 Eşlik
+  Kalıpları, 6 Yedili Akorlar, 7 Tonlar ve Kadanslar, 8 Akor İlerlemeleri. Lessons are built with `kit.ts`
+  (`readingLesson`, `card`, `art`, `score`, `figureArt`, step helpers). Each mixes bars of real pieces with short
+  examples written by rule in every key ("Beyer tarzı", new each play).
+- **Rule-written accompaniments** (`patterns.ts`): a progression in a key, one chord a bar, as block chords, repeated
+  chords, um-pa, um-pa-pa (waltz), a ragtime left hand, Alberti bass, broken chord, open arpeggio, Bach's prelude
+  figure, over a pedal point, with or without a tune above; written as `ScoreSource`, drawn by `ScoreView` like the
+  real pieces; `classifyBar` tells a bar's pattern back (tests check the examples and the real bars a lesson names a
+  pattern for). `harmony.ts`: keys and signatures, Roman numerals (`numeralOf`), the common progressions (I–IV–V–I,
+  pop's four chords, 50s, ii–V–I, Pachelbel, Andalusian, i–iv–V–i, the blues), the four cadences. `figures.ts`: the
+  questions on them (pattern, chord past a tune's passing notes, degree, key from signature and cadence, named
+  progression, phrase ending, the chord of an empty bar, the bar that holds a chord, the held bass); asks `degree`,
+  `pattern`, `find`, `progression`, `pedal`; seventh chords and their four inversions (`second` mark: the upper note
+  of the second is the root).
+- **Pieces** (`pieces.ts`, Public Domain, MIDI-checked): BWV 999 (Mutopia's guitar typesetting moved back to C minor
+  on two piano staves), Satie Gymnopédie 1, Joplin The Entertainer (first 20 bars), Pathétique II (7 bars), Chopin Op.
+  28 Nos. 4, 6, 7. Report rows: `Kalıp:` per pattern, `Anahtar:` per clef, texture `Kalıp alıştırması`.
+- **Phones:** `ScoreArt` splits a dense score picture into rows of two bars on an upright screen
+  (`components/scoreLayout.ts`: `lineWidth`, split when half its width is wider than the box), all rows at one scale
+  (`ScoreView minWidth`).
+- **Practical tips** (Serhan's request): `tips.ts` `READING_TIPS`, per level `read` (okurken: shape first, the
+  middle note's accidental, the gap rule, the second rule, key signatures, common tones…) and `play` (çalarken:
+  fingerings 1-3-5 / 5-3-1 / 1-2-5, the nearest inversion, thumb under, Alberti 5-1-3-1, pedal point, resolving
+  sevenths, clean pedal…), some with chord pictures captioned with fingers. Atölye: `details.reading-tips
+[data-tips-level]` under each level, the lazy `components/ReadingTips.tsx`. Reports: `ReadingSummary.tip`
+  (`tipForReport`: a playing tip when the lesson had reading slips), `.reading-tip[data-tip]` in `ReadingCard`.
+- **Akor Postası** (`post.ts` engine, `postDecks.ts` per level, `screens/PostScreen.tsx`, kinds `post` and `sprint`,
+  `NoteLesson.post { level, mode }`): envelopes ride a belt, the stamp a chord written by rule (or a golden envelope:
+  one bar of a real piece, "Bach’tan mektup!", worth 3, 1.5× the time, one in every second shift); 3–4 mailboxes per
+  shift of five envelopes, labelled by name, symbol, degree or progression per level; the boxes are distinct and each
+  wrong box is a reader's mistake (`Trap`); a key on the piano answers by the root when no other box shares it
+  (`keyBox`). Round: 15 envelopes, 3 hearts, a lost letter costs one; each right answer in a row speeds the belt 5%
+  (up to 12); a wrong box pushes the envelope 25% along. `summarizePost` gives the Atölye's report (topics, traps,
+  confusions) plus `SessionSummary.post`; review cards are left alone. Rounds `read-<n>-post` (`READING_POSTS`,
+  `ReadingLevel.post`) open with the level's last lesson and are not needed to finish a level. Notiş wears outfit
+  `postman`. Test hook `window.__dpoPost` (`current.box`, `shift.boxes`, `deck.golden`).
+- **Oyun Salonu:** family `reading`, games `post` (Akor Postası, endless) and `sprint` (Hızlı Okuma: 60 seconds, one
+  try a chord, score = chords read first try; `opensWith: 'post'`), skills `okuma-1` … `okuma-8` opened by the rounds.
+  Badges Postacı (📮, 30 in a row outside Hızlı Okuma, `outcome.post.streak`) and Işık Hızı (⚡, 25 chords in Hızlı
+  Okuma), Kalıp Avcısı (🎯, level 5 done). Icons `post`, `sprint`; intros for both.
+- Tests: `post.test.ts` (every deck's boxes and envelopes re-read from the notes, goldens against the score data, round
+  flow, lost letters, speed, Hızlı Okuma), `tips.test.ts`, `patterns.test.ts`, `figures.test.ts`; layout cases
+  `read-pattern`, `read-alberti`, `read-pedal`, `read-seventh`, `read-cadence`, `read-progression`, `read-post`,
+  `read-post-pattern`, `read-post-progression`; `SMOKE_ONLY=reading` also plays a level 5 lesson, opens the tips,
+  plays Akor Postası 2 (a wrong box, a lost letter, a golden envelope), Hızlı Okuma's full minute (Işık Hızı) and the
+  endless game to 30 in a row (Postacı).

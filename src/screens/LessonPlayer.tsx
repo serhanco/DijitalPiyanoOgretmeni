@@ -30,6 +30,7 @@ const MixScreen = lazy(() => import('./MixScreen').then((m) => ({ default: m.Mix
 const TouchScreen = lazy(() => import('./TouchScreen').then((m) => ({ default: m.TouchScreen })))
 const DragonScreen = lazy(() => import('./DragonScreen').then((m) => ({ default: m.DragonScreen })))
 const PlacementScreen = lazy(() => import('./PlacementScreen').then((m) => ({ default: m.PlacementScreen })))
+const PostScreen = lazy(() => import('./PostScreen').then((m) => ({ default: m.PostScreen })))
 
 export interface LessonScreenProps {
   lesson: NoteLesson
@@ -70,6 +71,8 @@ function LessonScreen({ lesson, onFinish, onExit }: LessonScreenProps) {
         <TouchScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
       ) : lesson.kind === 'dragon' ? (
         <DragonScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
+      ) : lesson.kind === 'post' || lesson.kind === 'sprint' ? (
+        <PostScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
       ) : lesson.kind === 'theory' || lesson.kind === 'reading' ? (
         <TheoryScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
       ) : lesson.kind === 'bird' ||

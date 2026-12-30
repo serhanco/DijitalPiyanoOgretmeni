@@ -47,6 +47,8 @@ const ARCADE_KINDS: LessonKind[] = [
   'chef',
   'space',
   'chordbar',
+  'post',
+  'sprint',
   'surf',
   'train',
   'chirp',

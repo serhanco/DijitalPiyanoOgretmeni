@@ -2166,6 +2166,20 @@ button.chip {
 .art-hand {
   max-width: 240px;
 }
+/* A score picture may be wider: four bars of sixteenths need the room. */
+.art.art-score {
+  max-width: 720px;
+}
+/* Split into rows of two bars (a narrow upright screen): the rows share the picture's height. */
+.art.art-rows {
+  --art-max: 40dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.art.art-rows .score-view svg {
+  max-height: calc((var(--art-max) - 30px) / 2);
+}
 .quiz-options {
   display: grid;
   gap: 10px;
@@ -5158,4 +5172,360 @@ button.chip:not(.streak):not(.xp) {
 }
 .reading-card .workshop-btn {
   margin-top: 6px;
+}
+.etude-row.post-row {
+  border-color: color-mix(in srgb, #ff4b4b 45%, var(--border));
+  background: color-mix(in srgb, #ffc800 10%, var(--surface));
+}
+.reading-tip {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, #ffc800 14%, var(--surface));
+}
+.reading-tips {
+  margin-top: 10px;
+  border-top: 2px dashed var(--border);
+  padding-top: 8px;
+}
+.reading-tips > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--text);
+  padding: 4px 0;
+}
+.reading-tips-group h3 {
+  margin: 10px 0 6px;
+  font-size: 1rem;
+}
+.reading-tip-card {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, #ffc800 8%, var(--surface));
+}
+.reading-tip-card p {
+  margin: 4px 0;
+}
+.reading-tip-card .art {
+  --art-max: 18dvh;
+  max-width: 420px;
+}
+
+/* ---- Akor Postası ------------------------------------------------------------------------ */
+.game.post {
+  gap: 8px;
+}
+.post-office {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #ffe9a8, #ffd56b);
+  color: #2b1a5c;
+  border-bottom: 4px solid #c27a3a;
+}
+.post-notis {
+  flex-shrink: 0;
+}
+.post-sign {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.post-sign b {
+  font-size: 1.05rem;
+}
+.post-key {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #2b1a5c;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.post-streak {
+  color: #d63a3a;
+  font-weight: 800;
+}
+.post-bin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.post-bin .small {
+  font-weight: 800;
+}
+.post-belt {
+  position: relative;
+  padding: 8px 4px 16px;
+  border-radius: var(--radius);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 22px, rgb(0 0 0 / 0.08) 22px 26px) bottom / 100% 12px no-repeat,
+    color-mix(in srgb, #9aa5b1 18%, var(--surface));
+  min-height: 120px;
+  overflow: hidden;
+}
+.post-belt::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, #6b7480 0 10px, #4a525c 10px 20px);
+  animation: post-belt-roll 0.8s linear infinite;
+}
+@keyframes post-belt-roll {
+  to {
+    background-position: 20px 0;
+  }
+}
+.post.sprint .post-belt::after {
+  animation: none;
+}
+.post-envelope {
+  position: relative;
+  width: min(440px, 88%);
+  padding: 10px 10px 8px;
+  border-radius: 8px;
+  background: #fffdf8;
+  border: 2px solid #2b1a5c;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.12);
+  color: #2b1a5c;
+  animation: post-arrive 0.28s ease-out;
+}
+.post-envelope::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background:
+    linear-gradient(155deg, transparent 49.5%, rgb(43 26 92 / 0.12) 50%, transparent 50.5%) top left / 50% 40% no-repeat,
+    linear-gradient(205deg, transparent 49.5%, rgb(43 26 92 / 0.12) 50%, transparent 50.5%) top right / 50% 40%
+      no-repeat;
+  pointer-events: none;
+}
+.post-envelope.wide {
+  width: min(860px, 96%);
+}
+.post-envelope.golden {
+  background: linear-gradient(135deg, #fff4c2, #ffe17a);
+  border-color: #b98900;
+  box-shadow:
+    0 0 0 3px rgb(255 200 0 / 0.35),
+    0 4px 0 rgb(0 0 0 / 0.12);
+}
+@keyframes post-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-30px) rotate(-3deg);
+  }
+}
+.post-envelope.delivered {
+  animation: post-fly 0.55s ease-in forwards;
+}
+@keyframes post-fly {
+  to {
+    opacity: 0;
+    transform: translate(var(--fly-x, 0), var(--fly-y, 120px)) scale(0.2) rotate(8deg);
+  }
+}
+.post-envelope.lost {
+  animation: post-fall 0.8s ease-in forwards;
+}
+@keyframes post-fall {
+  to {
+    opacity: 0;
+    transform: translate(40px, 80px) rotate(24deg);
+  }
+}
+.post-envelope.missed {
+  opacity: 0.55;
+}
+.post-ribbon {
+  position: absolute;
+  top: -2px;
+  right: 10px;
+  z-index: 1;
+  padding: 2px 10px;
+  border-radius: 0 0 8px 8px;
+  background: #e0a800;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.post-stamp {
+  position: relative;
+  padding: 6px;
+  border-radius: 4px;
+  background: #fff;
+  /* perforated edge */
+  outline: 3px dotted #c9b8ff;
+  outline-offset: -3px;
+}
+.post-stamp .art {
+  --art-max: 30dvh;
+  border: 0;
+  margin: 0 auto;
+  padding: 0;
+  background: transparent;
+}
+.post-fuse {
+  margin-top: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(43 26 92 / 0.12);
+  overflow: hidden;
+}
+.post-fuse div {
+  height: 100%;
+  width: calc(var(--left, 1) * 100%);
+  background: #58cc02;
+  border-radius: 3px;
+}
+.post-belt:not([data-fate='belt']) .post-fuse div {
+  visibility: hidden;
+}
+.post-say {
+  margin: 0;
+  font-size: 1rem;
+}
+.post-say.gold {
+  color: #b98900;
+}
+.post-say.info {
+  color: var(--text-muted, inherit);
+}
+.post-boxes {
+  display: grid;
+  gap: 8px;
+}
+.post-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 64px;
+  padding: 10px 6px 8px;
+  border: 2px solid #8f1f1f;
+  border-bottom-width: 5px;
+  border-radius: 14px 14px 8px 8px;
+  background: linear-gradient(180deg, #ff6b6b, #e94848);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.post-box:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 3px;
+}
+.post-slot {
+  width: 60%;
+  height: 6px;
+  border-radius: 3px;
+  background: #2b1a5c;
+}
+.post-label {
+  font-size: 1.05rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.post-box.wrong {
+  opacity: 0.45;
+  animation: post-shake 0.3s;
+}
+.post-box.right {
+  background: linear-gradient(180deg, #7be22a, #58cc02);
+  border-color: #3a8a00;
+  animation: post-gulp 0.45s;
+}
+.post-box.show {
+  background: linear-gradient(180deg, #7be22a, #58cc02);
+  border-color: #3a8a00;
+  box-shadow: 0 0 0 4px rgb(88 204 2 / 0.35);
+}
+.post-box:disabled {
+  cursor: default;
+}
+@keyframes post-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+@keyframes post-gulp {
+  40% {
+    transform: scale(1.08);
+  }
+}
+.post-hint {
+  margin: 0;
+  text-align: center;
+}
+@media (max-width: 600px) and (min-height: 600px) {
+  .post-box {
+    min-height: 76px;
+  }
+  .post-label {
+    font-size: 1.15rem;
+  }
+}
+.progress-fill.hurry {
+  background: var(--danger);
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-envelope,
+  .post-envelope.delivered,
+  .post-envelope.lost,
+  .post-belt::after {
+    animation: none;
+  }
+  .post-envelope.delivered,
+  .post-envelope.lost {
+    opacity: 0;
+  }
+}
+/* Sideways phones: the stamp gets the height, the boxes one row. */
+@media (max-height: 500px) {
+  .post-office {
+    padding: 2px 8px;
+  }
+  .post-notis .mascot {
+    width: 40px !important;
+  }
+  .post-notis svg {
+    width: 40px;
+    height: 40px;
+  }
+  .post-belt {
+    min-height: 0;
+    padding: 4px 4px 14px;
+  }
+  .post-stamp .art {
+    --art-max: 30dvh;
+  }
+  .post-boxes {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  .post-box {
+    min-height: 48px;
+    padding: 6px 4px;
+  }
+}
+:root[data-theme='dark'] .post-stamp {
+  background: var(--surface);
 }

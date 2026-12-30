@@ -129,9 +129,27 @@ describe('badges', () => {
     expect(ids).not.toContain('bass-master')
   })
 
-  it('awards the Akor Gözü badge for the inversions level of the Atölye', () => {
+  it('awards the Akor Gözü and Kalıp Avcısı badges for their levels of the Atölye', () => {
     expect(newlyEarnedBadges({ ...ctx, readingLevelsDone: [1, 2] }, []).map((b) => b.id)).not.toContain('chord-eye')
     expect(newlyEarnedBadges({ ...ctx, readingLevelsDone: [1, 2, 3] }, []).map((b) => b.id)).toContain('chord-eye')
+    const four = newlyEarnedBadges({ ...ctx, readingLevelsDone: [1, 2, 3, 4] }, []).map((b) => b.id)
+    expect(four).not.toContain('pattern-hunter')
+    const five = newlyEarnedBadges({ ...ctx, readingLevelsDone: [1, 2, 3, 4, 5] }, []).map((b) => b.id)
+    expect(five).toContain('pattern-hunter')
+  })
+
+  it('awards Postacı for 30 envelopes in a row and Işık Hızı for 25 chords in a minute', () => {
+    const ids = (o: Partial<LessonOutcome>) => newlyEarnedBadges({ ...ctx, outcome: outcome(o) }, []).map((b) => b.id)
+    expect(ids({ post: { streak: 29, read: 40, sprint: false } })).not.toContain('postman')
+    expect(ids({ post: { streak: 30, read: 40, sprint: false } })).toContain('postman')
+    // A minute's run is not a postman's run.
+    expect(ids({ post: { streak: 30, read: 30, sprint: true } })).not.toContain('postman')
+    expect(ids({ post: { streak: 10, read: 24, sprint: true } })).not.toContain('light-speed')
+    expect(ids({ post: { streak: 10, read: 25, sprint: true } })).toContain('light-speed')
+    expect(ids({ post: { streak: 10, read: 40, sprint: false } })).not.toContain('light-speed')
+    expect(xpFor(outcome({ post: { streak: 1, read: 1, sprint: false }, golden: 2 })).map((l) => l.label)).toContain(
+      'Altın zarflar',
+    )
   })
 
   it('awards the two-hand and bartender badges for their lessons', () => {

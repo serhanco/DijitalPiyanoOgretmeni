@@ -130,6 +130,24 @@ export const GAME_INTROS: Partial<Record<LessonKind, GameIntro>> = {
       ['🏄', 'Çal, sörfçü kayar'],
     ],
   },
+  post: {
+    name: 'Akor Postası',
+    rule: 'Bantta zarflar geliyor, her pulda bir akor yazılı. Akoru oku ve zarfı doğru posta kutusuna at; bandın sonuna varan zarf kayıp mektup olur!',
+    steps: [
+      ['✉️', 'Puldaki akoru oku'],
+      ['📮', 'Doğru kutuya dokun'],
+      ['🌟', 'Altın zarf: ustadan bir ölçü'],
+    ],
+  },
+  sprint: {
+    name: 'Hızlı Okuma',
+    rule: 'Bir dakikan var: gelen her akoru oku ve kutusunu seç. Yanlış kutu biraz zaman kaybettirir: acele etme, doğru oku!',
+    steps: [
+      ['⏱️', '60 saniye'],
+      ['👓', 'Akoru oku'],
+      ['⚡', 'Kaç akor okudun?'],
+    ],
+  },
   dragon: {
     name: 'Uyuyan Ejderha',
     rule: 'Ejderha hazinesinin üstünde uyuyor. p yazan notayı parmak ucunda hafif çal, f yazanda gongu güçlü vur; fazla güçlü basarsan ejderha uyanır!',

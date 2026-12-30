@@ -35,6 +35,7 @@ import {
 } from '../games/etudes/score'
 import type { Clef, Letter } from '../music/notes'
 import { type Accidental as Acc, keyAccidentals, parseTonic, vexSpelled } from '../music/scales'
+import { barWeight, lineHeader, lineLeft } from './scoreLayout'
 import { setStaffViewBox } from './staffCrop'
 
 export type ScoreNoteState = 'todo' | 'current' | 'done' | 'off' | 'wrong'
@@ -58,6 +59,8 @@ interface Props {
   whole?: boolean
   /** Akor okuma: a chord name written above bars (by bar, in the score's numbering). */
   labels?: ScoreLabels
+  /** The drawing is at least this wide: the rows of one picture are drawn at one scale. */
+  minWidth?: number
 }
 
 const COLORS: Record<ScoreNoteState, string> = {
@@ -120,14 +123,6 @@ function keyLetters(key: string): Record<Letter, Acc> {
   return keyAccidentals(parseTonic(minor ? key.slice(0, -1) : key), minor ? 'natural' : 'major')
 }
 
-/** Rough room a bar needs: notes of its busiest lane. */
-function barWeight(score: ParsedScore, bar: number, staves: number[]): number {
-  const counts = staves.flatMap((s) =>
-    score.staves[s].lanes.map((lane) => lane[bar].filter((e) => e.kind !== 'spacer').length),
-  )
-  return 40 + 26 * Math.max(1, ...counts)
-}
-
 /** Bars of the line that starts at `start`: as many as fit, at most MAX_BARS. */
 function lineFrom(score: ParsedScore, start: number, last: number, width: number, staves: number[]): number[] {
   const out = [start]
@@ -147,7 +142,17 @@ interface Drawn {
   lane: string
 }
 
-export function ScoreView({ score, bars, staves, current, stateOf, version, whole = false, labels }: Props) {
+export function ScoreView({
+  score,
+  bars,
+  staves,
+  current,
+  stateOf,
+  version,
+  whole = false,
+  labels,
+  minWidth = 0,
+}: Props) {
   // Room above the staves for the chord names.
   const TOP = labels ? 44 : TOP_PLAIN
   const ref = useRef<HTMLDivElement>(null)
@@ -196,14 +201,14 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
     const height = TOP + staves.length * STAFF_GAP + 20
     const source = score.source
     const grand = staves.length === 2
-    const left = grand ? 28 : 8
+    const left = lineLeft(staves)
     const keyAcc = keyLetters(source.key)
     const weights = line.map((b) => barWeight(score, b, staves))
     const total = weights.reduce((a, b) => a + b, 0)
     // Staves: the first bar of the line carries the clef, key and (at the start) the time signature.
-    const header = 90 + (line[0] === 0 ? 30 : 0)
+    const header = lineHeader(line[0])
     // A busy bar alone on a narrow screen is drawn wider and scaled down rather than squeezed.
-    const width = Math.max(boxWidth, left + 8 + header + total)
+    const width = Math.max(boxWidth, minWidth, left + 8 + header + total)
     const renderer = new Renderer(el, Renderer.Backends.SVG)
     renderer.resize(width, height)
     const ctx = renderer.getContext()
@@ -429,7 +434,7 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
     }
     // `version` stands for the states `stateOf` reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [score, lineKey, staves.join(','), at, version, fontsLoaded, boxWidth, bars[1], labels])
+  }, [score, lineKey, staves.join(','), at, version, fontsLoaded, boxWidth, bars[1], labels, minWidth])
 
   return <div className="staff score-view" ref={ref} data-bars={lineKey} data-current={at} />
 }

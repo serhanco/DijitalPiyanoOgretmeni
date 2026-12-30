@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INVERSION_LABELS } from '../../music/chords'
+import { type ChordQuality, INVERSION_LABELS } from '../../music/chords'
 import { LETTER_SEMITONES, pitchClass } from '../../music/notes'
 import type { SpelledNote } from '../../music/scales'
 import { parseScore } from '../etudes/score'
@@ -9,7 +9,8 @@ import { score as chopin20 } from '../etudes/data/chopin-28-20'
 import type { ChoiceQuestion, Question } from '../theory/quiz'
 import { QuizSession } from '../theory/quiz'
 import { buildReading } from './build'
-import { excerptEvents, excerptNotes, excerptQuestion, pieceScore } from './excerpts'
+import { barChord, excerptEvents, excerptNotes, excerptQuestion, pieceScore } from './excerpts'
+import { findProgression, numeralChord, numeralOf, parseKey } from './harmony'
 import {
   BRIDGE_GATHER,
   BRIDGE_SEE_CHORD,
@@ -19,9 +20,10 @@ import {
   readingLevelsDone,
   readingOpen,
 } from './lessons'
-import { findPiece } from './pieces'
+import { classifyBar } from './patterns'
+import { findPiece, READING_PIECES } from './pieces'
 import { bassAsRoot, otherColour, sharingTwo, wrongChords } from './questions'
-import { letterSymbol, noteName, parseSymbol, readChord, readName, sameChord, slashName } from './read'
+import { letterSymbol, noteName, parseSymbol, type ReadChord, readChord, readName, sameChord, slashName } from './read'
 import { summarizeReading } from './report'
 import type { Excerpt } from './spec'
 import { blockVoicing, brokenVoicing, notesOf, SHAPE_LABELS, STAFF_RANGE } from './voicing'
@@ -182,6 +184,22 @@ describe('voicings', () => {
   })
 })
 
+/** The same root and colour, whatever the inversion. */
+const sameKind = (a: ReadChord, b: ReadChord) =>
+  a.root.letter === b.root.letter && a.root.acc === b.root.acc && a.quality === b.quality
+
+/** The chord under a numeral by its triad: Dm7 is a ii, G7 a V (the triads the plain numerals name). */
+const TRIAD_OF: Record<ChordQuality, ChordQuality> = {
+  major: 'major',
+  minor: 'minor',
+  dim: 'dim',
+  dom7: 'major',
+  maj7: 'major',
+  min7: 'minor',
+  dim7: 'dim',
+  hdim7: 'dim',
+}
+
 /** The right option of a question, worked out again from the notes it shows. */
 function checkQuestion(q: Question, where: string) {
   const m = q.read!
@@ -194,9 +212,9 @@ function checkQuestion(q: Question, where: string) {
   if (!m.notes || !m.chord) return
   const reading = readChord(m.notes)
   expect(reading, `${where}: ${m.notes.map(noteName)}`).not.toBeNull()
-  expect(sameChord(reading!, m.chord), `${where}: read ${letterSymbol(reading!)}, asked ${letterSymbol(m.chord)}`).toBe(
-    true,
-  )
+  // In an accompaniment pattern the chord is named, not its inversion (a walking bass is no inversion).
+  const alike = m.texture === 'pattern' ? sameKind(reading!, m.chord) : sameChord(reading!, m.chord)
+  expect(alike, `${where}: read ${letterSymbol(reading!)}, asked ${letterSymbol(m.chord)}`).toBe(true)
   if (q.type === 'key') {
     expect(m.ask).toBe('root')
     expect(q.pitchClass).toBe(pcOf(reading!.root))
@@ -219,7 +237,18 @@ function checkQuestion(q: Question, where: string) {
       expect(right, where).toBe(letterSymbol(reading!))
       break
     case 'quality':
-      expect(right, where).toBe({ major: 'Majör', minor: 'Minör', dim: 'Eksik' }[reading!.quality as 'major'])
+      expect(right, where).toBe(
+        {
+          major: 'Majör',
+          minor: 'Minör',
+          dim: 'Eksik',
+          dom7: 'Dominant 7',
+          maj7: 'Majör 7',
+          min7: 'Minör 7',
+          dim7: 'Eksik 7',
+          hdim7: 'Yarım Eksik 7',
+        }[reading!.quality],
+      )
       break
     case 'gap':
       expect(right, where).toBe(['Boşluk yok', 'Üstte', 'Altta'][reading!.inversion])
@@ -229,6 +258,9 @@ function checkQuestion(q: Question, where: string) {
       break
     case 'count':
       expect(right, where).toBe(String(names.size))
+      break
+    case 'degree':
+      expect(right, where).toBe(numeralOf(reading!, parseKey(m.key!)))
       break
     case 'direction': {
       const midis = m.notes.map((n) => n.midi)
@@ -262,7 +294,8 @@ describe('every lesson', () => {
   it('has unique ids, a level each, explanation cards and a quiz', () => {
     const ids = ALL_LESSONS.map((l) => l.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(READING_LEVELS.map((l) => l.lessons.length)).toEqual([5, 3, 6, 6])
+    expect(READING_LEVELS.map((l) => l.lessons.length)).toEqual([5, 3, 6, 6, 7, 5, 5, 5])
+    expect(READING_LEVELS.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     for (const l of ALL_LESSONS) {
       expect(l.kind).toBe('reading')
       expect(l.reading!.cards.length, l.id).toBeGreaterThan(0)
@@ -287,7 +320,9 @@ describe('every lesson', () => {
         qs.slice(1).forEach((q, i) => {
           const a = qs[i].read
           const b = q.read
-          if (a?.chord && b?.chord && a.texture !== 'piece' && b.texture !== 'piece' && a.ask === b.ask)
+          // Questions on the chord itself (a cadence or a progression question names its last chord too).
+          const onChord = (x: typeof a) => !['key', 'cadence', 'progression', 'missing', 'find'].includes(x!.ask)
+          if (a?.chord && b?.chord && a.texture !== 'piece' && b.texture !== 'piece' && a.ask === b.ask && onChord(a))
             expect(
               letterSymbol(a.chord) === letterSymbol(b.chord) && a.staff === b.staff,
               `${lesson.id} #${i + 1}`,
@@ -308,28 +343,108 @@ describe('bars from real pieces', () => {
   )
 
   it('come from public domain scores that parse', () => {
-    for (const s of [bwv846, furElise, chopin20]) {
-      expect(s.licence).toBe('Public Domain')
-      expect(parseScore(s).bars.length).toBe(s.bars)
+    for (const s of [bwv846, furElise, chopin20, ...READING_PIECES.map((p) => p.score!)]) {
+      expect(s.licence, s.id).toBe('Public Domain')
+      expect(parseScore(s).bars.length, s.id).toBe(s.bars)
     }
     expect(bwv846.bars).toBe(35)
     expect(chopin20.bars).toBe(13)
     expect(furElise.excerpt).toEqual({ from: 1, to: 23, of: 126 })
-    for (const p of ['bach-bwv846', 'beethoven-woo59', 'chopin-28-20']) expect(findPiece(p)?.original).toBeTruthy()
+    for (const p of READING_PIECES) {
+      expect(p.original, p.id).toBeTruthy()
+      expect(p.origin, p.id).toBeTruthy()
+    }
+    // Every piece a lesson reads from has its card (title, original title, origin).
+    for (const { ex } of excerpts) expect(findPiece(ex.piece)?.original, ex.piece).toBeTruthy()
+    // BWV 999 comes from a guitar typesetting, moved back to C minor: its card says so.
+    expect(findPiece('bach-bwv999')!.origin).toContain('gitar dizgisinden')
   })
 
   it('name the chord their notes make, checked against the score', () => {
-    expect(excerpts.length).toBeGreaterThanOrEqual(15)
+    expect(excerpts.length).toBeGreaterThanOrEqual(60)
     for (const { lesson, ex } of excerpts) {
       const where = `${lesson}: ${ex.piece} bar ${ex.bar + 1}${ex.beats ? ` beats ${ex.beats}` : ''}`
       const score = pieceScore(ex.piece)
       expect(ex.bar, where).toBeGreaterThanOrEqual(ex.bars[0])
       expect(ex.bar, where).toBeLessThanOrEqual(ex.bars[1])
+      expect(ex.bars[1], where).toBeLessThan(score.bars.length)
       expect(excerptEvents(score, ex).length, where).toBeGreaterThan(0)
       const reading = readChord(excerptNotes(score, ex))
       expect(reading, `${where}: ${excerptNotes(score, ex).map(noteName)}`).not.toBeNull()
       expect(letterSymbol(reading!), where).toBe(letterSymbol(parseSymbol(ex.chord)))
       for (let seed = 1; seed <= 5; seed++) checkQuestion(excerptQuestion(ex, seeded(seed)), where)
+    }
+  })
+
+  it('ask about patterns, degrees, bars, progressions and pedal points the notes bear out', () => {
+    const asked = new Set(excerpts.map(({ ex }) => ex.ask))
+    for (const a of ['pattern', 'degree', 'find', 'progression', 'pedal'] as const) expect(asked.has(a), a).toBe(true)
+    for (const { lesson, ex } of excerpts) {
+      const where = `${lesson}: ${ex.piece} bar ${ex.bar + 1} (${ex.ask})`
+      const score = pieceScore(ex.piece)
+      const bars = Array.from({ length: ex.bars[1] - ex.bars[0] + 1 }, (_, i) => ex.bars[0] + i)
+      const q = excerptQuestion(ex, seeded(1))
+      switch (ex.ask) {
+        case 'pattern':
+          // The pattern named is the one the bar's notes make.
+          expect(classifyBar(score, ex.bar), where).toBe(ex.pattern)
+          break
+        case 'degree': {
+          const numeral = numeralOf(parseSymbol(ex.chord), parseKey(ex.key!))
+          expect(numeral, where).toBeTruthy()
+          expect(q.options[0], where).toBe(numeral)
+          break
+        }
+        case 'find': {
+          // The chord asked for is in its bar and in no other bar shown.
+          const chords = bars.map((b) => barChord(score, b))
+          const asked = parseSymbol(ex.chord)
+          bars.forEach((b, i) =>
+            expect(!!chords[i] && sameKind(chords[i]!, asked), `${where}: bar ${b + 1}`).toBe(b === ex.bar),
+          )
+          expect(q.options[0], where).toBe(`${ex.bar - ex.bars[0] + 1}. ölçü`)
+          break
+        }
+        case 'progression': {
+          // Every bar is the progression's chord (by its triad: Dm7 counts as ii).
+          const k = parseKey(ex.key!)
+          const p = findProgression(ex.progression!)
+          expect(p.numerals.length, where).toBe(bars.length)
+          bars.forEach((b, i) => {
+            const c = barChord(score, b)!
+            const want = numeralChord(k, p.numerals[i])
+            expect(c, `${where}: bar ${b + 1}`).not.toBeNull()
+            expect(
+              c.root.letter === want.root.letter &&
+                c.root.acc === want.root.acc &&
+                TRIAD_OF[c.quality] === TRIAD_OF[want.quality],
+              `${where}: bar ${b + 1} is ${letterSymbol(c)}, ${p.numerals[i]} is ${letterSymbol(want)}`,
+            ).toBe(true)
+          })
+          expect(q.options[0], where).toBe(p.name)
+          break
+        }
+        case 'pedal': {
+          // The same lowest note in every bar, and the chords above it change.
+          const lows = bars.map((b) => {
+            const notes = excerptNotes(score, { ...ex, bar: b, bars: [b, b], beats: undefined })
+            return Math.min(...notes.map((n) => n.midi))
+          })
+          expect(new Set(lows).size, where).toBe(1)
+          const above = bars.map((b) => barChord(score, b, true))
+          expect(above.every(Boolean), where).toBe(true)
+          expect(new Set(above.map((c) => noteName(c!.root))).size, where).toBeGreaterThan(1)
+          break
+        }
+      }
+      if (ex.above) {
+        // Over a pedal point: the held bass is the lowest note, and no note of the chord read.
+        const all = excerptEvents(score, ex).flatMap((e) => e.notes)
+        const low = all.reduce((a, b) => (b.midi < a.midi ? b : a))
+        const chord = parseSymbol(ex.chord)
+        expect(noteName(chord.root) === noteName(low), where).toBe(false)
+        expect(q.art?.kind === 'score' && q.art.answer, where).toBe(letterSymbol({ ...chord, inversion: 0 }))
+      }
     }
   })
 

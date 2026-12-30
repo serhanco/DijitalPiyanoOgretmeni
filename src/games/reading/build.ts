@@ -7,6 +7,7 @@
 import { chordTones, type Inversion } from '../../music/chords'
 import type { Question, TheorySpec } from '../theory/quiz'
 import { excerptQuestion } from './excerpts'
+import { figureQuestions } from './figures'
 import type { Ask } from './meta'
 import {
   ASK_LABELS,
@@ -59,8 +60,16 @@ function chordFor(symbol: string, inversion: () => Inversion, ask: Ask): ReadCho
   return { ...chord, inversion: (inv < size && !(size > 3 && TRIAD_ASKS.includes(ask)) ? inv : 0) as Inversion }
 }
 
+/** A seventh chord without its fifth (kept when it is the bass, or when the chord is a triad). */
+export function withoutFifth(v: Voicing): Voicing {
+  const tones = chordTones(v.chord.root, v.chord.quality, 4)
+  if (tones.length < 4 || v.chord.inversion === 2) return v
+  const fifth = tones[2]
+  return { ...v, notes: v.notes.filter((n) => n.letter !== fifth.letter || n.acc !== fifth.acc) }
+}
+
 /** One step's chord written down: broken in a shape, or as a block on its staff. */
-function voice(chord: ReadChord, staff: ReadStaff, shape: ArpShape | null, random: () => number): Voicing {
+export function voice(chord: ReadChord, staff: ReadStaff, shape: ArpShape | null, random: () => number): Voicing {
   if (!shape) return blockVoicing(chord, staff, random)
   return brokenVoicing(chord, shape, staff === 'grand' ? 'treble' : staff, random)
 }
@@ -85,7 +94,7 @@ export function stepQuestions(s: ReadStep, random: () => number, last = { symbol
     last.symbol = letterSymbol(chord)
     const shape = shapes()
     const v = voice(chord, staves(), shape, random)
-    out.push(question(ask, v, s, pool, random))
+    out.push(question(ask, s.noFifth ? withoutFifth(v) : v, s, pool, random))
   }
   return out
 }
@@ -123,6 +132,8 @@ function question(ask: Ask, v: Voicing, s: ReadStep, pool: ReadChord[], random: 
       }))
       return pictureQuestion(v, others, s.bySymbol ? 'symbol' : 'name')
     }
+    default:
+      throw new Error(`A rule-written chord step cannot ask ${ask}`)
   }
 }
 
@@ -134,7 +145,9 @@ export function buildReading(spec: ReadingSpec, random: () => number = Math.rand
       ? [step.question]
       : 'excerpt' in step
         ? [excerptQuestion(step.excerpt, random)]
-        : stepQuestions(step, random, last),
+        : 'figure' in step
+          ? figureQuestions(step.figure, random)
+          : stepQuestions(step, random, last),
   )
   const ordered = spec.shuffle ? shuffle(questions, random) : questions
   const topics = Object.fromEntries(

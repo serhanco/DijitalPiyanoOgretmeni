@@ -7,6 +7,7 @@ import type { Inversion } from '../../music/chords'
 import type { Question, TheoryCard } from '../theory/quiz'
 import type { Ask } from './meta'
 import type { Distract } from './questions'
+import type { PatternId } from './patterns'
 import type { ArpShape, ReadStaff } from './voicing'
 
 /** Questions written by rule: chords drawn from a pool, written on the staves given, asked in turn. */
@@ -31,6 +32,8 @@ export interface ReadStep {
   distract?: Distract
   /** Picture questions name the chord by its symbol ("Hangisi C/E?"). */
   bySymbol?: boolean
+  /** Seventh chords written without their fifth (Sol-Si-Fa), as real music often does; not when the fifth is the bass. */
+  noFifth?: boolean
 }
 
 /** A bar (or some beats of it) of a real piece read as a chord. */
@@ -49,14 +52,46 @@ export interface Excerpt {
   from?: number[]
   /** The chord the marked notes make, as a letter symbol ("Dm7/C"): the tests check it against the notes. */
   chord: string
-  ask: 'name' | 'symbol' | 'inversion' | 'root' | 'count'
+  ask: 'name' | 'symbol' | 'inversion' | 'root' | 'count' | 'degree' | 'pattern' | 'find' | 'progression' | 'pedal'
   /** Chord names written above other bars of the excerpt (from 0): the ones already read. */
   labels?: Record<number, string>
   /** Said first in the explanation: where to look. */
   hint?: string
+  /** Degree and progression questions: the key the chords are read in ("G", "Am"). */
+  key?: string
+  /** Pattern questions: the bar's accompaniment pattern (the tests read it back from the notes). */
+  pattern?: PatternId
+  /** Progression questions: its id (`PROGRESSIONS`); every bar of `bars` is one of its chords. */
+  progression?: string
+  /** Over a pedal point: the chord is read from the notes above the held bass. */
+  above?: boolean
 }
 
-export type ReadingStep = ReadStep | { excerpt: Excerpt } | { question: Question }
+/** Questions on accompaniments written by rule (patterns.ts): a few bars in a key, asked in turn. */
+export interface FigureStep {
+  ask: FigureAsk[]
+  /** Patterns drawn in turn. */
+  patterns: PatternId[]
+  /** Keys drawn in turn ("G", "Am"); a progression in the other mode takes a key of its mode. */
+  keys: string[]
+  /** Progressions drawn in turn (ids of `PROGRESSIONS`); default by what is asked. */
+  progressions?: string[]
+  /** A tune above the left-hand patterns: always, never (the default) or every other question. */
+  melody?: boolean | 'some'
+  count: number
+  /** Patterns offered in a pattern question (default: the step's own and the ones easily taken for them). */
+  choices?: PatternId[]
+  /** Seventh chords: degree questions on them, and the dominant over a pedal point a seventh. */
+  sevenths?: boolean
+  options?: number
+}
+
+export type FigureAsk = Extract<
+  Ask,
+  'pattern' | 'name' | 'degree' | 'key' | 'progression' | 'cadence' | 'missing' | 'find' | 'pedal'
+>
+
+export type ReadingStep = ReadStep | { excerpt: Excerpt } | { question: Question } | { figure: FigureStep }
 
 export interface ReadingSpec {
   cards: TheoryCard[]

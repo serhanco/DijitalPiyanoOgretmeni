@@ -676,15 +676,20 @@ export function TheoryArt({ art, gather = false }: { art: Illustration; gather?:
         <Suspense fallback={null}>
           <ScoreArt
             piece={art.piece}
+            source={art.source}
+            figure={art.figure}
             bars={art.bars}
             staves={art.staves}
             mark={art.mark}
             // The room for the answer is kept from the start, so the picture does not jump when it appears.
             labels={
-              art.answer && art.mark
+              (art.answer && art.mark) || art.solved
                 ? {
                     ...art.labels,
-                    ...(gather === true && { [art.mark.bar]: { text: art.answer, at: art.mark.from ?? 0 } }),
+                    ...(gather === true && art.solved),
+                    ...(gather === true &&
+                      art.answer &&
+                      art.mark && { [art.mark.bar]: { text: art.answer, at: art.mark.from ?? 0 } }),
                   }
                 : art.labels
             }

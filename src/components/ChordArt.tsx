@@ -1,8 +1,9 @@
 // Akor okuma pictures: chords written on the treble staff, the bass staff or
 // both, stacked (whole notes, a second's upper note beside the lower, the
 // accidentals in columns) or broken (beamed eighths in the order played),
-// with the reader's marks: the root, the gap of an inversion, root-third-
-// fifth beside the notes, a snowman of the same notes, the lowest note. A
+// with the reader's marks: the root, the gap of an inversion (the second of
+// an inverted seventh), root-third-fifth beside the notes, a snowman of the
+// same notes, the lowest note. A
 // broken chord can glide together into the block it makes: once a question
 // is answered (`gather`), or over and over on a card ('loop'). Plain SVG.
 
@@ -173,10 +174,27 @@ export function ChordArt({
           right = Math.max(right, bx + 48)
         }
       }
+      if (marks.has('second')) {
+        // A seventh chord's second (two neighbours a step apart), bracketed on the right: its upper note is the root.
+        for (let k = 1; k < sorted.length; k++) {
+          const [lo, hi] = [sorted[k - 1], sorted[k]]
+          if (lo.staff !== hi.staff || hi.step - lo.step !== 1) continue
+          const bx = right + 5
+          extras.push(
+            <g key={`second${k}`} className="chord-gap">
+              <path d={`M${bx} ${hi.y} h5 V${lo.y} h-5`} fill="none" stroke={LOW} strokeWidth={2} />
+              <text x={bx + 9} y={(hi.y + lo.y) / 2 + 4} fontSize={10.5} fontWeight={800} fill={LOW}>
+                ikili
+              </text>
+            </g>,
+          )
+          right = Math.max(right, bx + 36)
+        }
+      }
       if (marks.has('root')) {
         const root = sorted.find((p) => partOf(p.note) === 0)
         if (root) {
-          const onLeft = marks.has('gap')
+          const onLeft = marks.has('gap') || marks.has('second')
           extras.push(
             <text
               key="root"

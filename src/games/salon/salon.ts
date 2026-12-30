@@ -41,7 +41,7 @@ export const isSalonId = (id: string) => id.startsWith(SALON_PREFIX)
 export const ENDLESS_LENGTH = 400
 
 /** Which skills a game can be played with. */
-export type SalonFamily = 'notes' | 'grand' | 'chords' | 'beat'
+export type SalonFamily = 'notes' | 'grand' | 'chords' | 'beat' | 'reading'
 
 export interface SalonGame {
   kind: LessonKind
@@ -50,6 +50,8 @@ export interface SalonGame {
   family: SalonFamily
   /** The curriculum lesson the game's own settings (mode, hints) come from. */
   template: string
+  /** A game with no lesson of its own (Hızlı Okuma) opens with the lessons of this kind. */
+  opensWith?: LessonKind
 }
 
 export interface SalonSkill {
@@ -96,6 +98,21 @@ export const SALON_GAMES: SalonGame[] = [
   { kind: 'chordbar', name: 'Akor Barmeni', icon: '🍸', family: 'chords', template: 'chord-bar-1' },
   { kind: 'dino', name: 'Dino Koşusu', icon: '🦖', family: 'beat', template: 'rhythm-dino-1' },
   { kind: 'drum', name: 'Ritim Davulcusu', icon: '🥁', family: 'beat', template: 'rhythm-drum-1' },
+  // Akor Okuma Atölyesi: the post office's games, opened by the levels' Akor Postası rounds.
+  { kind: 'post', name: 'Akor Postası', icon: '📮', family: 'reading', template: 'read-1-post' },
+  { kind: 'sprint', name: 'Hızlı Okuma', icon: '⚡', family: 'reading', template: 'read-1-post', opensWith: 'post' },
+]
+
+/** The Atölye's levels as skills of the reading games (the levels' rounds open them). */
+const READING_SKILLS: [number, string][] = [
+  [1, 'Üç sesli akorlar'],
+  [2, 'Fa anahtarı ve iki porte'],
+  [3, 'Çevrimler'],
+  [4, 'Kırık akorlar ve arpejler'],
+  [5, 'Eşlik kalıpları'],
+  [6, 'Yedili akorlar'],
+  [7, 'Tonda dereceler'],
+  [8, 'Akor ilerlemeleri'],
 ]
 
 export const SALON_SKILLS: SalonSkill[] = [
@@ -120,6 +137,12 @@ export const SALON_SKILLS: SalonSkill[] = [
     family: 'chords',
     source: `key-${k.id}-chef`,
   })),
+  ...READING_SKILLS.map(([level, title]): SalonSkill => ({
+    id: `okuma-${level}`,
+    title,
+    family: 'reading',
+    source: `read-${level}-post`,
+  })),
 ]
 
 export const salonId = (game: SalonGame, skill: SalonSkill) => `${SALON_PREFIX}${game.kind}-${skill.id}`
@@ -131,9 +154,10 @@ export const isEndless = (game: SalonGame) => game.family !== 'beat'
 
 type Stars = (lessonId: string) => number
 
-/** A game opens once any lesson of its kind has a star. */
+/** A game opens once any lesson of its kind (or of the kind it opens with) has a star. */
 export function gameOpen(game: SalonGame, lessons: NoteLesson[], stars: Stars): boolean {
-  return lessons.some((l) => l.kind === game.kind && stars(l.id) >= 1)
+  const kind = game.opensWith ?? game.kind
+  return lessons.some((l) => l.kind === kind && stars(l.id) >= 1)
 }
 
 /**
@@ -214,6 +238,16 @@ export function salonLesson(
         repeat: undefined,
         progression: undefined,
       },
+    }
+  }
+  if (game.family === 'reading') {
+    const sprint = game.kind === 'sprint'
+    return {
+      ...base,
+      description: sprint
+        ? 'Oyun Salonu: 60 saniyede okuyabildiğin kadar akor oku. Rekorunu geç!'
+        : 'Oyun Salonu: canların bitene kadar zarfları dağıt; bant gittikçe hızlanır. Rekorunu geç!',
+      post: { level: source.post!.level, mode: sprint ? 'sprint' : 'endless' },
     }
   }
   if (game.family === 'beat') {

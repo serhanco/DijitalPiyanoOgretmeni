@@ -1,6 +1,7 @@
 // The report of an Akor Okuma Atölyesi lesson: right on the first try by
 // what was asked, and by the kind of chord read (its colour, inversion,
-// staff, how it was written) when a lesson mixes them; the answers said
+// staff, how it was written, the accompaniment pattern) when a lesson mixes
+// them; the answers said
 // instead of the right ones and why they tempted (the lowest note taken for
 // the root…), the reading time against the last lessons, and the chords read
 // as review cards. Pure.
@@ -11,6 +12,8 @@ import { type CardResult, readKey, readLabel } from '../../progress/srs'
 import { avg, type CategoryStat, type SessionSummary } from '../noteHunter/summary'
 import { type QuestionRecord, summarizeQuiz, type TheorySpec } from '../theory/quiz'
 import { type Ask, SPEED_STEP_MS, type Texture, type Trap } from './meta'
+import { PATTERNS } from './patterns'
+import type { ReadingTip } from './tips'
 import { READ_STAFF_NAMES } from './voicing'
 
 export interface ReadingSummary {
@@ -25,6 +28,8 @@ export interface ReadingSummary {
   confusions: { right: string; said: string; count: number }[]
   /** The chords read, for the review cards. */
   cards: CardResult[]
+  /** A practical tip of the lesson's level (okurken or çalarken), added by the screen. */
+  tip?: ReadingTip
 }
 
 export const TRAP_TEXT: Record<Trap, { label: string; tip: string }> = {
@@ -48,12 +53,29 @@ export const TRAP_TEXT: Record<Trap, { label: string; tip: string }> = {
     label: 'Bir çizgi ya da aralık kaydın',
     tip: 'En alttaki notayı bildiğin bir notadan (Orta Do, anahtarın notası) sayarak bul.',
   },
+  triad: {
+    label: 'Yedili akoru üç sesli sandın',
+    tip: 'Farklı notaları say: dört nota varsa akor yedilidir. Kökten yukarı dördüncü nota (yedili) adına eklenir: Sol7.',
+  },
+  relative: {
+    label: 'Majör tonla paralel minörünü karıştırdın',
+    tip: 'Aynı donanım iki tonu gösterir. Son akora ve minörün yükselen 7. basamağına (La minörde Sol#) bak.',
+  },
+  degree: {
+    label: 'Dereceyi bir basamak kaydırdın',
+    tip: 'Tonun notasından (I) başlayıp harf harf say: Sol Majörde Sol I, La ii, Si iii, Do IV, Re V.',
+  },
 }
 
 /** Asks where the chord's colour and inversion are part of the answer. */
 const COLOUR_ASKS: Ask[] = ['name', 'quality', 'symbol', 'picture']
 const INVERSION_ASKS: Ask[] = ['name', 'root', 'inversion', 'symbol', 'picture', 'bass', 'gap']
-const TEXTURE_NAMES: Record<Texture, string> = { block: 'Blok akor', broken: 'Kırık akor', piece: 'Eserden' }
+const TEXTURE_NAMES: Record<Texture, string> = {
+  block: 'Blok akor',
+  broken: 'Kırık akor',
+  piece: 'Eserden',
+  pattern: 'Kalıp alıştırması',
+}
 /** The colours by name ("Sol7" is a dominant seventh: its own label says only "7"). */
 const COLOUR_NAMES: Record<ChordQuality, string> = { ...QUALITY_LABELS, dom7: 'Dominant 7' }
 
@@ -108,6 +130,11 @@ export function summarizeReading(
       const t = meta[i]?.texture
       return t ? { id: `texture-${t}`, label: TEXTURE_NAMES[t] } : null
     }),
+    // The accompaniment pattern the chord was read in (or asked for).
+    ...dimension(records, (i) => {
+      const p = meta[i]?.pattern
+      return p ? { id: `pattern-${p}`, label: `Kalıp: ${PATTERNS[p].label}` } : null
+    }),
   ]
 
   // Why the wrong answers tempted, and what was said instead.
@@ -116,6 +143,8 @@ export function summarizeReading(
   records.forEach((r, i) => {
     const q = spec.questions[i]
     for (const w of r.wrong) {
+      // Akor Postası: a letter lost on the belt was not a wrong answer said.
+      if (w < 0) continue
       const trap = q.type === 'choice' ? q.read?.traps?.[w] : undefined
       if (trap) trapCounts.set(trap, (trapCounts.get(trap) ?? 0) + 1)
       const right = q.type === 'choice' ? q.options[q.answer] : solfegeName(q.pitchClass + 60, false)

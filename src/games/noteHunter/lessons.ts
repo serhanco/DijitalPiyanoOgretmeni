@@ -64,6 +64,8 @@ export type LessonKind =
   | 'touch'
   | 'dragon'
   | 'reading'
+  | 'post'
+  | 'sprint'
 
 /** Kinds played against a metronome. */
 export const BEAT_KINDS: LessonKind[] = ['rhythm', 'dino', 'drum', 'ladder', 'surf']
@@ -95,6 +97,8 @@ export const PATTERN_KINDS: LessonKind[] = [
   'touch',
   'dragon',
   'reading',
+  'post',
+  'sprint',
 ]
 
 /** Chord kinds: judged per chord, reported with the chord card. */
@@ -188,6 +192,11 @@ export interface NoteLesson {
   reading?: ReadingSpec
   /** A short reading lesson inside a unit: it can be skipped, like the ones that need a real piano. */
   bridge?: boolean
+  /**
+   * Akor Postası: the Atölye level whose chords the envelopes carry, and how it is played: a round of
+   * fifteen envelopes (default), endless until the hearts run out (Oyun Salonu), or Hızlı Okuma's minute.
+   */
+  post?: { level: number; mode?: 'round' | 'endless' | 'sprint' }
 }
 
 export interface Melody {

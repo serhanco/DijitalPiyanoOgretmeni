@@ -325,6 +325,15 @@ function ReadingCard({ reading, onWorkshop }: { reading: ReadingSummary; onWorks
         </>
       )}
       {!reading.traps.length && !reading.confusions.length && <p>Hiçbir akoru karıştırmadın. 👓</p>}
+      {reading.tip && (
+        <p className="reading-tip" data-tip={reading.tip.id}>
+          💡{' '}
+          <b>
+            {reading.tip.kind === 'play' ? 'Çalarken' : 'Okurken'}: {reading.tip.title}.
+          </b>{' '}
+          {reading.tip.text}
+        </p>
+      )}
       {onWorkshop && (
         <>
           <p className="small muted">
@@ -687,7 +696,7 @@ function RecordCard({
   endless: boolean
   summary: SessionSummary
 }) {
-  const unit = endless ? ' puan' : '%'
+  const unit = summary.post?.mode === 'sprint' ? ' akor' : endless ? ' puan' : '%'
   return (
     <section className="card record-card" data-new={record?.isNew || undefined}>
       <h2>{record?.isNew ? '🏆 Yeni rekor!' : '🏆 Rekor'}</h2>
@@ -976,17 +985,19 @@ export function ResultsScreen({
         </div>
       )}
       <h1>
-        {endless
-          ? `Oyun bitti: ${summary.arcade?.score ?? 0} puan`
-          : summary.placement
-            ? 'Yerleştirme tamam!'
-            : summary.boss
-              ? summary.boss.defeated
-                ? `${summary.boss.name} yenildi!`
-                : `${summary.boss.name} kazandı`
-              : summary.failed
-                ? 'Kalplerin bitti'
-                : `${lesson.title} tamamlandı!`}
+        {summary.post?.mode === 'sprint'
+          ? `Süre doldu: ${summary.post.firstTry} akor`
+          : endless
+            ? `Oyun bitti: ${summary.arcade?.score ?? 0} puan`
+            : summary.placement
+              ? 'Yerleştirme tamam!'
+              : summary.boss
+                ? summary.boss.defeated
+                  ? `${summary.boss.name} yenildi!`
+                  : `${summary.boss.name} kazandı`
+                : summary.failed
+                  ? 'Kalplerin bitti'
+                  : `${lesson.title} tamamlandı!`}
       </h1>
       {!summary.failed && !lesson.salon && !summary.placement && (
         <Comparison before={reward.previousBestAccuracy} now={summary.accuracy} />
@@ -1003,7 +1014,8 @@ export function ResultsScreen({
       )}
       {summary.arcade?.golden && (
         <p className="compare up" data-golden={summary.arcade.golden.caught}>
-          🌟 {summary.arcade.golden.shown} altın hedeften {summary.arcade.golden.caught} tanesini ilk denemede yakaladın
+          🌟 {summary.arcade.golden.shown} {summary.post ? 'altın zarftan' : 'altın hedeften'}{' '}
+          {summary.arcade.golden.caught} tanesini ilk denemede {summary.post ? 'doğru kutuya attın' : 'yakaladın'}
           {summary.arcade.golden.caught > 0 && !lesson.salon ? ', her biri bonus XP' : ''}.
         </p>
       )}
@@ -1098,6 +1110,25 @@ export function ResultsScreen({
           <div className="stat">
             <span className="stat-value">{summary.timing.counts.miss}</span>
             <span className="stat-label">Kaçırılan</span>
+          </div>
+        </div>
+      ) : summary.post ? (
+        <div className="stat-row" data-post={summary.post.mode}>
+          <div className="stat">
+            <span className="stat-value">
+              {summary.post.mode === 'sprint' ? summary.post.firstTry : summary.post.delivered}
+            </span>
+            <span className="stat-label">{summary.post.mode === 'sprint' ? 'Okunan akor' : 'Teslim edilen'}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value">
+              {summary.post.mode === 'sprint' ? pct(summary.accuracy) : summary.post.lost}
+            </span>
+            <span className="stat-label">{summary.post.mode === 'sprint' ? 'İlk bakışta doğru' : 'Kayıp mektup'}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value">{secs(summary.reading?.avgMs ?? null)}</span>
+            <span className="stat-label">Okuma süresi</span>
           </div>
         </div>
       ) : summary.reading ? (

@@ -2,13 +2,14 @@
 // opening after the one before it, as in the Etüt Kitaplığı. Notiş wears
 // reading glasses; the header gives the learner's reading time lately.
 
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { FoldCapsule } from '../components/FoldCapsule'
 import { Icon } from '../components/icons/Icon'
 import { LessonPeek } from '../components/LessonPeek'
 import { Mascot } from '../components/Mascot'
 import type { NoteLesson } from '../games/noteHunter/lessons'
 import { READING_LEVELS, readingOpen } from '../games/reading/lessons'
+import { tipsOf } from '../games/reading/tips'
 import { readingSpeed } from '../progress/history'
 import { foldPath } from '../progress/mapFold'
 import { useProfile } from '../state/profile'
@@ -24,6 +25,9 @@ interface Props {
 /** Folds of finished lessons the learner opened, kept while the app runs. */
 const openedFolds = new Set<string>()
 
+/** The tips bring the notation with them: loaded when a level's tips are opened. */
+const ReadingTips = lazy(() => import('../components/ReadingTips'))
+
 export function WorkshopScreen({ onStart, onBack, last }: Props) {
   const lessons = useProfile((s) => s.lessons)
   const testMode = useSettings((s) => s.testMode)
@@ -31,6 +35,7 @@ export function WorkshopScreen({ onStart, onBack, last }: Props) {
   const open = (id: string) => testMode || readingOpen(id, bestStars)
   const [peek, setPeek] = useState<NoteLesson | null>(null)
   const [speed, setSpeed] = useState<number | null>(null)
+  const [tipsOpen, setTipsOpen] = useState<number | null>(null)
   const [, rerender] = useState(0)
   const toggleFold = (id: string) => {
     if (openedFolds.has(id)) openedFolds.delete(id)
@@ -145,14 +150,57 @@ export function WorkshopScreen({ onStart, onBack, last }: Props) {
                   </li>
                 )
               })}
+              {level.post && (
+                <li>
+                  <button
+                    className={`etude-row post-row ${level.post.id === last ? 'back' : ''}`}
+                    aria-label={level.post.title}
+                    data-reading={level.post.id}
+                    disabled={!open(level.post.id)}
+                    onClick={() => setPeek(level.post!)}
+                  >
+                    <span className="etude-icon" aria-hidden>
+                      <Icon name={open(level.post.id) ? 'post' : 'lock'} size={34} />
+                    </span>
+                    <span className="etude-text">
+                      <b>{level.post.title}</b>
+                      <span className="small muted">
+                        {open(level.post.id) ? level.post.description : 'Seviyenin son dersinden sonra açılır'}
+                      </span>
+                    </span>
+                    <span className="etude-stars" aria-label={`${bestStars(level.post.id)} yıldız`}>
+                      {'★'.repeat(bestStars(level.post.id))}
+                      <span className="muted">{'★'.repeat(3 - bestStars(level.post.id))}</span>
+                    </span>
+                  </button>
+                </li>
+              )}
             </ol>
+            {tipsOf(level.level).length > 0 && (
+              <details
+                className="reading-tips"
+                data-tips-level={level.level}
+                open={tipsOpen === level.level}
+                onToggle={(e) => {
+                  const isOpen = e.currentTarget.open
+                  setTipsOpen((was) => (isOpen ? level.level : was === level.level ? null : was))
+                }}
+              >
+                <summary>💡 Pratik ipuçları: okurken ve çalarken ({tipsOf(level.level).length})</summary>
+                {tipsOpen === level.level && (
+                  <Suspense fallback={<p className="small muted">Yükleniyor…</p>}>
+                    <ReadingTips level={level.level} />
+                  </Suspense>
+                )}
+              </details>
+            )}
           </section>
         )
       })}
 
       <p className="small muted workshop-later">
-        Sırada: eşlik kalıpları (Alberti bası, vals, Bach’ın prelüd figürü), yedili akorlar, tonda dereceler, akor
-        ilerlemeleri ve usta eserlerin akor haritaları.
+        Sırada: üçleme arpejleri (Beethoven’ın Ay Işığı Sonatı) ve usta eserlerin akor haritaları. Akor Postası ve Hızlı
+        Okuma Oyun Salonu’nda da var.
       </p>
 
       {peek && (

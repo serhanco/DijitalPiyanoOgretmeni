@@ -5,7 +5,9 @@
 import type { SoundPart } from '../../audio/earSound'
 import { type Letter, pitchClass } from '../../music/notes'
 import { type CategoryStat, type SessionSummary, starsFor } from '../noteHunter/summary'
+import type { ScoreSource } from '../etudes/score'
 import type { ReadMeta } from '../reading/meta'
+import type { FigureArt } from '../reading/patterns'
 import type { ArtNote, ReadStaff } from '../reading/voicing'
 
 /** Pictures drawn next to a card or a question. */
@@ -59,12 +61,18 @@ export type Illustration =
   | {
       kind: 'score'
       piece: string
+      /** A score written by rule (an accompaniment pattern), drawn instead of the piece `piece` names. */
+      source?: ScoreSource
+      /** The same named by its key, numerals and pattern: written when drawn (cards keep the first screen light). */
+      figure?: FigureArt
       bars: [number, number]
       staves?: number[]
       mark?: { bar: number; from?: number; to?: number; staves?: number[] }
       labels?: Record<number, string>
       /** Akor okuma: the chord's symbol, written above the marked bar once the question is answered. */
       answer?: string
+      /** Akor okuma: names written above bars once the question is answered (a progression's chords). */
+      solved?: Record<number, string>
     }
   /** Akor okuma: chords written on a staff, stacked or broken, with the reader's marks. */
   | { kind: 'chords'; staff: ReadStaff; items: ChordArtItem[] }
@@ -85,6 +93,8 @@ export type ChordMark =
   | 'snowman'
   /** The lowest note coloured: it names the inversion. */
   | 'bass'
+  /** The second (two neighbouring notes) of an inverted seventh chord bracketed: its upper note is the root. */
+  | 'second'
 
 export interface ChordArtItem {
   /** Low to high for a block chord; in the order played for a broken one. */

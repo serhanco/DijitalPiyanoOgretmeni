@@ -34,6 +34,8 @@ const KIND_NAME: Record<LessonKind, string> = {
   duet: 'Oyun: Çift Kişilik Davul',
   placement: 'Yerleştirme sınavı',
   reading: 'Akor okuma: kartlar ve sorular',
+  post: 'Oyun: Akor Postası',
+  sprint: 'Oyun: Hızlı Okuma',
 }
 
 interface Props {
