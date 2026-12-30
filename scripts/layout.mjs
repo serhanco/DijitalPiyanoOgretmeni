@@ -458,8 +458,9 @@ const SHARED_LOAD = 8
 const [SHARD, SHARDS] = (process.env.LAYOUT_SHARD ?? '1/1').split('/').map(Number)
 if (!(SHARD >= 1 && SHARD <= SHARDS)) throw new Error(`LAYOUT_SHARD=${process.env.LAYOUT_SHARD}: use 1/3, 2/3, 3/3`)
 const loads = Array.from({ length: SHARDS }, (_, i) => (i ? 0 : SHARED_LOAD))
-const MY_CASES = CASES.filter(() => {
-  const part = loads.indexOf(Math.min(...loads))
+const MY_CASES = CASES.filter((c) => {
+  // Günün Karışımı plays the cards the map checks write to the database.
+  const part = c.id === 'mix' ? 0 : loads.indexOf(Math.min(...loads))
   loads[part]++
   return part === SHARD - 1
 })
