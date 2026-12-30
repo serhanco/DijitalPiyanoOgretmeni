@@ -2151,10 +2151,12 @@ button.chip {
   margin-top: 4px;
 }
 .art {
+  /* How tall a picture may be; a score inside scales to it (see .art-score). */
+  --art-max: 34dvh;
   display: block;
   width: 100%;
   max-width: 480px;
-  max-height: 34dvh;
+  max-height: var(--art-max);
   margin: 0 auto;
   background: #fff;
   border: 2px solid var(--border);
@@ -2408,13 +2410,17 @@ button.chip {
     grid-column: 1 / -1;
   }
   .art {
-    max-height: 55dvh;
+    --art-max: 55dvh;
   }
   .theory-quiz {
     gap: 6px;
   }
   .theory-quiz .art {
-    max-height: 30dvh;
+    --art-max: 30dvh;
+  }
+  /* With neither a keyboard nor picture answers below it, the picture can take half the height. */
+  .theory-quiz:not(:has(.keyboard-scroll, .quiz-options.pictures)) .art {
+    --art-max: 46dvh;
   }
 }
 
@@ -2643,6 +2649,15 @@ button.chip {
 }
 .art-score .score-view {
   max-width: 100%;
+  display: flex;
+  justify-content: center;
+}
+/* The drawing keeps its proportions inside the picture's height (a phone held sideways is short). */
+.art-score .score-view svg {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(var(--art-max) - 24px);
 }
 .etude-level {
   margin-top: 16px;
@@ -5042,4 +5057,105 @@ button.chip:not(.streak):not(.xp) {
 }
 .sight-preview-top .prompt {
   margin: 0;
+}
+
+/* Akor Okuma Atölyesi: chord pictures, picture options, the map card, the screen and the report */
+.art-chords {
+  max-width: 520px;
+}
+.art-chords .chord-note {
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.art-chords .chord-stem {
+  transition: opacity 0.3s;
+}
+.art-chords .gathered .chord-note {
+  transform: translateX(var(--dx));
+}
+.art-chords .gathered .chord-stem {
+  opacity: 0;
+}
+.art-chords .gather-loop .chord-note {
+  animation: chord-gather 4s ease-in-out infinite;
+}
+.art-chords .gather-loop .chord-stem {
+  animation: chord-stems 4s ease-in-out infinite;
+}
+@keyframes chord-gather {
+  0%,
+  30% {
+    transform: none;
+  }
+  45%,
+  80% {
+    transform: translateX(var(--dx));
+  }
+  95%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes chord-stems {
+  0%,
+  28% {
+    opacity: 1;
+  }
+  40%,
+  82% {
+    opacity: 0;
+  }
+  95%,
+  100% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-chords .chord-note,
+  .art-chords .chord-stem {
+    transition: none;
+    animation: none !important;
+  }
+}
+/* A key question: the picture gives up height to the keyboard. */
+.theory-quiz:has(.keyboard-scroll) .art {
+  --art-max: 27dvh;
+}
+.quiz-options.pictures {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+.quiz-options.pictures .quiz-option {
+  padding: 4px;
+}
+.quiz-options.pictures .art {
+  --art-max: 20dvh;
+  border: 0;
+  padding: 2px;
+}
+/* The score's notation is inverted to light ink in dark mode: it needs a dark box. */
+:root[data-theme='dark'] .art-score {
+  background: var(--surface);
+}
+.workshop-card {
+  border-color: color-mix(in srgb, #1cb0f6 45%, var(--border));
+  background: color-mix(in srgb, #1cb0f6 10%, var(--surface));
+}
+.workshop-intro {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.workshop-intro p {
+  margin: 0 0 4px;
+}
+.workshop-later {
+  margin: 16px 4px 32px;
+  text-align: center;
+}
+.reading-card ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.reading-card .workshop-btn {
+  margin-top: 6px;
 }

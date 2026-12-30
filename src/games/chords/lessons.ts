@@ -1,3 +1,4 @@
+import { BRIDGE_GATHER, BRIDGE_SEE_CHORD, BRIDGE_SEE_INVERSION } from '../reading/lessons'
 import {
   type ChordHands,
   type ChordQuality,
@@ -149,6 +150,8 @@ const ALL_INVERSIONS: Inversion[] = [0, 1, 2]
  * Sörfü play the same skills as games.
  */
 export const CHORD_LESSONS: NoteLesson[] = [
+  // Bridge lessons (Akor Okuma Atölyesi): read it first, then play it. They can be skipped.
+  BRIDGE_SEE_CHORD,
   chordLesson('chord', 'chord-major', 'Majör Üçlüler', 'Do, Fa ve Sol Majör: üç notayı birlikte bas', {
     chords: triads(['C', 'F', 'G']),
     draw: 12,
@@ -193,6 +196,7 @@ export const CHORD_LESSONS: NoteLesson[] = [
     showName: false,
     byEar: true,
   }),
+  BRIDGE_SEE_INVERSION,
   chordLesson('chord', 'chord-inversions', 'Akor Çevrimleri', 'Aynı akor üç şekilde: kök durum, 1. ve 2. çevrim', {
     chords: triads(['C', 'F', 'G'], ALL_INVERSIONS),
     mode: 'exact',
@@ -216,6 +220,7 @@ export const CHORD_LESSONS: NoteLesson[] = [
     mode: 'voicing',
     showName: false,
   }),
+  BRIDGE_GATHER,
   arpeggioLesson('arpeggio-1', 'Arpejler', 'Akorun notaları sırayla: 1-2-3-5', [
     arp('C', 'major', 'right'),
     arp('G', 'major', 'right'),

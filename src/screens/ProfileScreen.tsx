@@ -136,7 +136,9 @@ export function ProfileScreen({ onBack, onPlacement }: Props) {
                         <b>{solfegeName(s.midi)}</b>
                         <span>%{Math.round(acc * 100)}</span>
                         <span className="small">
-                          {s.avgReactionMs !== null ? `${(s.avgReactionMs / 1000).toFixed(1)} sn` : '–'}
+                          {s.avgReactionMs !== null
+                            ? `${(s.avgReactionMs / 1000).toFixed(1).replace('.', ',')} sn`
+                            : '–'}
                         </span>
                       </div>
                     )

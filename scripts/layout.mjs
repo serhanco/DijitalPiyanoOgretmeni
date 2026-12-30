@@ -22,7 +22,19 @@ const VIEWPORTS = [
     name: 'Masaüstü koyu tema',
     viewport: { width: 1366, height: 700 },
     dark: true,
-    cases: ['theory', 'intro', 'grand', 'melody', 'rhythm', 'song', 'scale', 'chord', 'arpeggio'],
+    cases: [
+      'theory',
+      'intro',
+      'grand',
+      'melody',
+      'rhythm',
+      'song',
+      'scale',
+      'chord',
+      'arpeggio',
+      'read-chords',
+      'read-piece',
+    ],
   },
 ].filter((v) => !process.env.LAYOUT_VIEWPORTS || process.env.LAYOUT_VIEWPORTS.split(',').includes(v.id))
 
@@ -189,6 +201,62 @@ const CASES = [
     drive: 'beat',
     area: '.beat-field',
   },
+  // Akor Okuma Atölyesi (opened from its map card, `reading` is the lesson id): chord pictures with marks,
+  // picture options, the grand staff, a broken chord split between the hands, bars of real pieces; and a
+  // bridge lesson of the chords unit, opened from the map.
+  {
+    id: 'read-chords',
+    name: 'Akor okuma (kartlar, tuş sorusu)',
+    title: 'Akor Nedir?',
+    reading: 'read-1-1',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
+  {
+    id: 'read-picture',
+    name: 'Akor okuma (resimli seçenekler)',
+    title: 'Kökü Bul, Adını Söyle',
+    reading: 'read-1-2',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
+  {
+    id: 'read-grand',
+    name: 'Akor okuma (iki porte)',
+    title: 'Büyük Porte: Kökü Sol El Verir',
+    reading: 'read-2-2',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
+  {
+    id: 'read-split',
+    name: 'Akor okuma (iki ele bölünen arpej)',
+    title: 'İki Ele Bölünen Arpej',
+    reading: 'read-4-4',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
+  {
+    id: 'read-piece',
+    name: 'Akor okuma (Bach’ın notası)',
+    title: 'Eserden: Bach’ın Prelüdü',
+    reading: 'read-4-5',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
+  {
+    id: 'read-bridge',
+    name: 'Köprü ders (arpej)',
+    title: 'Arpeji Topla',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
   // Tonlar yolculuğu: the key intro (key signature art), the chords of a key with its long numeral row,
   // a two-hand cadence, six sharps with a double sharp, a song carried into a key.
   { id: 'key-intro', name: 'Ton tanışması', title: 'Si♭ Majör ve Sol Minör', drive: 'theory', area: '.theory-card' },
@@ -350,6 +418,24 @@ function measure({ area, play, minKey, minShare, keyboard = true }) {
         `Porte okunmuyor: ${lightInk ? 'açık' : 'koyu'} mürekkep, ${lightInk ? 'açık' : 'koyu'} zemin (.${[...bg.el.classList].join('.') || bg.el.tagName.toLowerCase()})`,
       )
   }
+  // Pictures (theory cards, quiz questions): the drawing stays inside its box, and the box stays clear of the
+  // answer buttons (a short screen squeezes the box, and a drawing that keeps its size spills over them).
+  for (const art of document.querySelectorAll('.art')) {
+    if (!visible(art) || art.closest('.quiz-option')) continue
+    const a = art.getBoundingClientRect()
+    for (const svg of art.querySelectorAll(':scope svg')) {
+      if (!visible(svg) || svg.parentElement.closest('svg')) continue
+      const r = svg.getBoundingClientRect()
+      const over = Math.max(a.top - r.top, r.bottom - a.bottom, a.left - r.left, r.right - a.right)
+      if (over > 2) errors.push(`Resim kutusundan taşıyor: .${[...art.classList].join('.')} (${Math.round(over)} px)`)
+    }
+    const options = art.closest('.theory-quiz')?.querySelector('.quiz-options')
+    if (options && visible(options)) {
+      const o = options.getBoundingClientRect()
+      if (a.bottom > o.top + 1)
+        errors.push(`Resim cevap düğmelerinin üstüne biniyor (${Math.round(a.bottom - o.top)} px)`)
+    }
+  }
   // The rhythm playhead is placed in the drawing's coordinates: its box must be as wide as the drawing.
   for (const canvas of document.querySelectorAll('.rhythm-canvas')) {
     const svg = canvas.querySelector('svg')
@@ -479,13 +565,17 @@ async function openLesson(page, title) {
   await page.locator('.lesson-peek-go').click()
 }
 
-/** Back in the Etüt Kitaplığı after an étude: its row is on screen and marked. */
-function etudePlace(id) {
-  const row = document.querySelector(`[data-etude="${id}"]`)
-  if (!row) return { errors: [`Etüt Kitaplığı’nda "${id}" yok`], warnings: [] }
+/** Back in the Etüt Kitaplığı after an étude (or the Atölye after a reading lesson): its row is on screen and marked. */
+function etudePlace(arg) {
+  const { id, attr, where, back } =
+    typeof arg === 'string'
+      ? { id: arg, attr: 'data-etude', where: 'Etüt Kitaplığı’nda', back: 'Kitaplığa dönünce' }
+      : arg
+  const row = document.querySelector(`[${attr}="${id}"]`)
+  if (!row) return { errors: [`${where} "${id}" yok`], warnings: [] }
   const r = row.getBoundingClientRect()
   const errors = []
-  if (r.top < 0 || r.bottom > window.innerHeight) errors.push(`Kitaplığa dönünce "${id}" ekranda değil`)
+  if (r.top < 0 || r.bottom > window.innerHeight) errors.push(`${back} "${id}" ekranda değil`)
   if (!row.classList.contains('back')) errors.push(`"${id}" son çalınan ders olarak işaretli değil`)
   return { errors, warnings: [] }
 }
@@ -1008,6 +1098,55 @@ async function press(page, keys, gapMs = 20, holdMs = 120) {
  * screenshot. Returns extra findings (like invaders whose card is cut off at the top).
  */
 const DRIVERS = {
+  /**
+   * Akor okuma: the first card, then questions answered right one after another (never the last one, the
+   * lesson ends with "Dersi bitir"), a screenshot of each kind met: chords, picture options, a bar of a
+   * piece, a key question, a broken chord gathered once answered.
+   */
+  async reading(page, shot) {
+    await page.waitForSelector('.theory-card, .theory-quiz')
+    await page.waitForTimeout(400)
+    const checks = []
+    if (await page.$('.theory-card')) checks.push(await shot('kart', '.theory-card', false))
+    for (let i = 0; i < 20 && (await page.$('.theory-card')); i++) await page.click('.theory-next')
+    const seen = new Set()
+    for (let i = 0; i < 14; i++) {
+      await page.waitForSelector('.theory-quiz')
+      await page.waitForFunction(() => window.__dpoTheory && !window.__dpoTheory.solved)
+      await page.waitForTimeout(300)
+      const st = await page.evaluate(() => window.__dpoTheory)
+      const kind =
+        st.type === 'key'
+          ? 'tus'
+          : (await page.$('.quiz-options.pictures'))
+            ? 'resim'
+            : (await page.$('.theory-quiz .art-score'))
+              ? 'eser'
+              : 'akor'
+      if (!seen.has(kind)) {
+        seen.add(kind)
+        // A key question: the picture is the play area, and it stays above the keyboard.
+        checks.push(await shot(kind, st.type === 'key' ? '.theory-quiz .art' : '.theory-quiz', st.type === 'key'))
+      }
+      if (st.question >= st.questions - 1) break
+      if (st.type === 'choice') await page.click(`.quiz-option[data-option="${st.answer}"]`)
+      else {
+        const key = await page.$$eval(
+          '.key',
+          (els, pc) => els.map((e) => Number(e.dataset.midi)).find((m) => m % 12 === pc),
+          st.answer,
+        )
+        await page.click(`.key[data-midi="${key}"]`)
+      }
+      if (!seen.has('toplandi') && (await page.$('.theory-quiz .gathered'))) {
+        seen.add('toplandi')
+        await page.waitForTimeout(700)
+        checks.push(await shot('toplandi', '.theory-quiz', false))
+      }
+      await page.waitForFunction((q) => window.__dpoTheory?.question !== q, st.question, { timeout: 5000 })
+    }
+    return checks
+  },
   async theory(page, shot) {
     await page.waitForSelector('.theory-card')
     await page.waitForTimeout(300)
@@ -1463,15 +1602,25 @@ async function runViewport(vp) {
         await page.locator('[data-node="etudes"] button').click()
         await page.locator(`[data-etude="${c.etude}"]`).click()
         await page.locator('.lesson-peek-go').click()
+      } else if (c.reading) {
+        await page.locator('[data-node="workshop"] button').click()
+        await page.waitForSelector('.workshop')
+        if (c.id === 'read-chords') {
+          await page.waitForTimeout(300)
+          await snap('atolye')
+          entry.checks.push({ ...(await check('atolye', { play: false })), shot: `${vp.id}-atolye.png` })
+        }
+        await page.locator(`[data-reading="${c.reading}"]`).click()
+        await page.locator('.lesson-peek-go').click()
       } else await openLesson(page, c.title)
       await page.waitForTimeout(400)
-      const shot = async (suffix = '', area = c.area) => {
+      const shot = async (suffix = '', area = c.area, withKeys = undefined) => {
         const file = `${c.id}${suffix ? `-${suffix}` : ''}`
         await snap(file)
         // Before the lesson starts (ready cards, the boss stage) only the page itself is checked.
         const play = !suffix.startsWith('hazir') && !suffix.startsWith('arena')
         // Theory cards have no keyboard; the quiz has one only for "press the key" questions.
-        const keyboard = c.keyboard ?? c.drive !== 'theory'
+        const keyboard = withKeys ?? c.keyboard ?? c.drive !== 'theory'
         const minShare = c.minShare ?? MIN_AREA_SHARE
         return { ...(await check(file, { area, play, keyboard, minShare })), shot: `${vp.id}-${file}.png` }
       }
@@ -1481,12 +1630,28 @@ async function runViewport(vp) {
       await page.waitForTimeout(900)
       await snap(`${c.id}-sonuc`, true)
       entry.checks.push({ ...(await check(`${c.id}-sonuc`, { play: false })), shot: `${vp.id}-${c.id}-sonuc.png` })
-      await page.getByText('Derslere dön').click()
+      // A lesson of the Atölye goes back to the Atölye.
+      await page.getByText(c.reading ? 'Atölye’ye dön' : 'Derslere dön').click()
       if (c.etude) {
         await page.waitForSelector('.etudes')
         await page.waitForTimeout(300)
         // Études come back to the Etüt Kitaplığı at the lesson just played, then to the map.
         entry.checks.push({ name: `${c.id}-donus`, ...(await page.evaluate(etudePlace, c.etude)) })
+        await page.getByLabel('Haritaya dön').click()
+        await settle(page)
+      } else if (c.reading) {
+        await page.waitForSelector('.workshop')
+        await page.waitForTimeout(300)
+        // The same for the Akor Okuma Atölyesi.
+        entry.checks.push({
+          name: `${c.id}-donus`,
+          ...(await page.evaluate(etudePlace, {
+            id: c.reading,
+            attr: 'data-reading',
+            where: 'Atölye’de',
+            back: 'Atölye’ye dönünce',
+          })),
+        })
         await page.getByLabel('Haritaya dön').click()
         await settle(page)
       } else if (!c.noReturn) {

@@ -6,7 +6,7 @@ import { WaitSession } from '../songs/wait'
 import { ETUDE_PIECES } from './catalog'
 import { FIVE_PIECES, fiveScore, HANON, hanonScore } from './drills'
 import { ETUDE_LESSONS, ETUDE_LEVELS, etudeOpen } from './lessons'
-import { parseScore, type ScoreSource, scoreNotes, valueOf } from './score'
+import { beamGroupBeats, parseScore, type ScoreSource, scoreNotes, valueOf } from './score'
 
 const TINY: ScoreSource = {
   id: 'tiny',
@@ -34,6 +34,15 @@ const TINY: ScoreSource = {
 }
 
 describe('score', () => {
+  it('beams short notes by the beat of the metre', () => {
+    // Quarter-note beats: 4/4 and 2/4 by the beat, 6/8 and 3/8 by the dotted quarter, 2/2 by the half note.
+    expect(beamGroupBeats([4, 4])).toBe(1)
+    expect(beamGroupBeats([2, 4])).toBe(1)
+    expect(beamGroupBeats([6, 8])).toBe(1.5)
+    expect(beamGroupBeats([3, 8])).toBe(1.5)
+    expect(beamGroupBeats([2, 8])).toBe(1)
+    expect(beamGroupBeats([2, 2])).toBe(2)
+  })
   it('reads spelling, fingers, slurs, staccato, ties and clef changes', () => {
     const s = parseScore(TINY)
     expect(s.beatsPerBar).toBe(2)

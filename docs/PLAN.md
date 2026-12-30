@@ -41,8 +41,11 @@ ve ritim, parmak zamanlaması, gamlar, akorlar, akor çevrimleri, arpejler.
 | 16a Görsel dünya: koyu tema, katlama, simgeler | Birleşti (PR #48) |
 | 16b Görsel dünya: manzara, geçiş, açılış       | Birleşti (PR #48) |
 | 17 Hesap ve sosyal                             | Birleşti (PR #49) |
-| 18 Yerleştirme, Dokunuş, Günün Deşifresi       | PR #50            |
-| Değerlendirme ve R0 düzeltmeleri               | Bu dal            |
+| 18 Yerleştirme, Dokunuş, Günün Deşifresi       | Birleşti (PR #50) |
+| Değerlendirme ve R0 düzeltmeleri               | Birleşti (PR #51) |
+| Akor Okuma A: Seviye 1–4, köprü dersler        | Bu dal            |
+| Akor Okuma B: Seviye 5–8, Akor Postası         | Sırada            |
+| Akor Okuma C: Seviye 9, Ay Işığı               | Sırada            |
 | R1 Gerçek piyano haftası                       | Serhan'da         |
 | R2 Deneyim, ekran ve piyano yolları            | Plan onayda       |
 | R3 Sanat, ses, oyun hissi                      | Plan onayda       |
@@ -366,6 +369,25 @@ Gözden geçirilmiş plan: `/mnt/project-files/faz-18/plan.md` (Serhan "hepsi ç
   yeni oyun Uyuyan Ejderha (sessiz çal, yüksek sesle hazineyi gösteren gongu vur). Güç ya da pedal isteyen dersler
   "🎹 Piyanoyla" işaretli; ekranla çalan onları atlayabilir, kilit tutmazlar. **Günün Deşifresi:** her gün kuralla
   yazılan yeni kısa parça (8 seviye), 10 saniye bakış, metronomla durmadan çalma; üç iyi günde seviye atlar
+
+### Akor Okuma Atölyesi (Serhan'ın isteği, 2026-12-30)
+
+Plan: `/mnt/project-files/akor-okuma/plan.md` (Serhan onayladı: "Onay, Ay Işığı CC BY-SA ile"). Çalmadan, yalnızca
+okumak: akorları, kırık akorları, arpejleri ve çevrimlerini portede kolaydan zora okumak, soru-cevapla pratik etmek.
+Haritada Etüt Kitaplığı'nın yanında kendi kartı (Başlangıç bitince açılır), 9 seviye; Akorlar ünitesine üç kısa köprü
+ders. Sorular her açılışta yeniden yazılır ve her cevap anahtarı notalardan doğrulanır; eser ölçüleri kamu malı
+Mutopia dizgilerinden alınır. Yıldızlar doğruluğa göre; okuma süresi ayrıca ölçülür.
+
+- **A, temel (bu dal):** Seviye 1 Üç Sesli Akor, 2 Fa Anahtarı ve İki Porte, 3 Çevrimler, 4 Kırık Akorlar ve Arpejler
+  (20 ders); Akorlar ünitesinde Majör Üçlüler, Çevrimler ve Arpejler'in önünde birer köprü ders (atlanabilir); Bach'ın
+  Do Majör Prelüdü (BWV 846), Chopin'in 20. Prelüdü, Für Elise'nin ilk 23 ölçüsü ve Burgmüller'in üç etüdünden ölçüler;
+  arpejin akora toplanma animasyonu; rapor (soru türü ve akor türüne göre, yanıltan tuzak ve ipucu, okuma süresi),
+  aralıklı tekrar ve Günün Karışımı'nda okuma turu, Akor Gözü rozeti
+- **B, kalıplar ve armoni:** Seviye 5–8 (eşlik kalıpları, yedili akorlar, tonda dereceler ve kadanslar, yaygın
+  ilerlemeler), Akor Postası oyunu ve Hızlı Okuma, kuralla yazılan "Beyer tarzı" örnekler, BWV 999 uyarlaması, Joplin,
+  Pathétique, Chopin No. 4, 6, 7 ve Satie'nin 1. Gymnopédie'si
+- **C, usta eserler:** Seviye 9 (akor haritası), nota çizimine üçleme desteği, Ay Işığı Sonatı (Mutopia'nın CC BY-SA
+  dizgisi, dizgiyi yapanın adı ve lisansı eserin kartında)
 
 ### Faz 19 — Yayın
 

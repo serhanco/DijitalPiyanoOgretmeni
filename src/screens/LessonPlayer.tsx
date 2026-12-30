@@ -70,7 +70,7 @@ function LessonScreen({ lesson, onFinish, onExit }: LessonScreenProps) {
         <TouchScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
       ) : lesson.kind === 'dragon' ? (
         <DragonScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
-      ) : lesson.kind === 'theory' ? (
+      ) : lesson.kind === 'theory' || lesson.kind === 'reading' ? (
         <TheoryScreen lesson={lesson} onFinish={onFinish} onExit={onExit} />
       ) : lesson.kind === 'bird' ||
         lesson.kind === 'balloon' ||

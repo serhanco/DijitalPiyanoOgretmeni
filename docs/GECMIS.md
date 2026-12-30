@@ -51,6 +51,14 @@ Sohbet boyunca eklenen istekler (2026-10-07):
     işe doğru ilerleyelim ve MIDI cihazı olan ve olmayana göre dersleri ve egzersizleri / oyunları ayıralım. Bilinen
     lisanssız melodi çeşitlerini de gerekirse basitleştirilmiş olarak arttırabiliriz egzersiz ve dersler içinde."
     Kararları ona bıraktı: "en gelişmiş düzey için gerekli cevapları sen ver."
+17. (2026-12-30) "bir yeni konu: akorları ve akorlar üzerine kurulu arpejleri ve çevrimli hallerini pratik şekilde
+    okuyabilmek için kolaydan zora SADECE OKUMAYI öğreten bir ve bunun pratiğini soru-cevap testleri ile yaptıran bir
+    alana ihtiyacımız var. Bunu (ya da bir kısmını) dilersen müfredatın bir parçası yapabilirsin ya da uygulamada buna
+    özel bir alan da açabilirsin. dilersen Bach (özellikle de prelude 999), beyer veya burgmuller etütleri,
+    prelude'leri, moonlight sonata vb. bilindik parçaların belli kısımları vs üzerinden de göstermek isteyebilirsin".
+    Sonra: "bu işi en yüksek eforda yap" ve "verdiğim isim ve etüt örnekleri ile sınırlı hissetme, dilediğince
+    genişletebilirsin, hatta bu esnada genel kabul görmüş / yaygın kalıpların kullanımına ilişkin birşeyler de eklemen
+    harika olur".
 
 ## Verilen kararlar
 
@@ -125,8 +133,9 @@ Sohbet boyunca eklenen istekler (2026-10-07):
 | 2026-10-22 | Faz 16a: elle karanlık mod (Ayarlar → Görünüm: Sistem / Açık / Koyu), haritada ve Etüt Kitaplığı'nda art arda bitmiş 3+ dersi tek kapsüle katlama, emoji yerine Notiş çizgisinde kendi simge setimiz (27 ders türü, harita kartları, üst çubuk)                                                                                                                                                   | PR #48                                 |
 | 2026-10-22 | Faz 16b: her ünitenin manzarası (14 manzara, 33 süs; ton üniteleri tek balon yolculuğu, üç tonda bir yeni manzara, balonda ton tabelası), haritada sıradaki dersin yanında Notiş, ünite bitince kutlama, ekran geçişleri, 1 saniyeden kısa açılış animasyonu, düğme zıplaması ve tık sesi, seviye çubuğu                                                                                          | PR #48                                 |
 | 2026-10-23 | Faz 17: isteğe bağlı hesap (Google ya da e-posta kodu) ve Supabase'de bulut eşitleme (iki cihazın ilerlemesi birleşir), hesabı silme ve gizlilik metni; davet koduyla arkadaşlar, haftalık arkadaş ligi, ortak görev, haberler ve alkış, Salon'da hayalet düellosu, Android seri hatırlatması; açılışta ilerlemenin boş profille ezilmesi hatası düzeltildi                                       | PR #49                                 |
-| 2026-12-04 | Faz 18: yerleştirme sınavı (biraz bilen öğrenci dersleri yıldızsız açar); Ünite 6 Dokunuş (tuş gücü ayarı, p/mp/mf/f, crescendo, el dengesi, legato, staccato, pedal, boss Gürültü Devi), yeni oyun Uyuyan Ejderha, her gün yeni Günün Deşifresi (8 seviye), 4 rozet                                                                                                                              | dal `claude/project-thread-fj207v`     |
-| 2026-12-25 | Değerlendirme (rapor `/mnt/project-files/degerlendirme/rapor.md`) ve yeni sıra: R0 düzeltmeler, R1 gerçek piyano haftası, R2 deneyim ve ekran/piyano yolları, R3 sanat ve ses, R4 içerik ve melodiler, R5 yayın. R0: gece selamı ilk açılışı ezmiyor, karşılamada klavye seçimi zorunlu ve kaydediliyor, kilitli kartlar gizli, Deşifre ekranı, telefonda Dino başlangıç kartı, CLAUDE.md kısaldı | dal `claude/project-thread-781wfp`     |
+| 2026-12-04 | Faz 18: yerleştirme sınavı (biraz bilen öğrenci dersleri yıldızsız açar); Ünite 6 Dokunuş (tuş gücü ayarı, p/mp/mf/f, crescendo, el dengesi, legato, staccato, pedal, boss Gürültü Devi), yeni oyun Uyuyan Ejderha, her gün yeni Günün Deşifresi (8 seviye), 4 rozet                                                                                                                              | PR #50                                 |
+| 2026-12-25 | Değerlendirme (rapor `/mnt/project-files/degerlendirme/rapor.md`) ve yeni sıra: R0 düzeltmeler, R1 gerçek piyano haftası, R2 deneyim ve ekran/piyano yolları, R3 sanat ve ses, R4 içerik ve melodiler, R5 yayın. R0: gece selamı ilk açılışı ezmiyor, karşılamada klavye seçimi zorunlu ve kaydediliyor, kilitli kartlar gizli, Deşifre ekranı, telefonda Dino başlangıç kartı, CLAUDE.md kısaldı | PR #51                                 |
+| 2026-12-30 | Akor Okuma Atölyesi A: haritada Atölye kartı, Seviye 1–4 (20 ders), Akorlar ünitesine 3 köprü ders; her açılışta yeniden yazılan ve cevabı notalardan doğrulanan sorular; Bach BWV 846, Chopin 28/20, Für Elise ve Burgmüller ölçüleri; okuma raporu ve süresi, aralıklı tekrar, Akor Gözü rozeti; nota çiziminde vuruşa göre kirişler                                                            | dal `claude/project-thread-dvl03v`     |
 | 2026-10-07 | Plan genişletildi: gamlar, mini oyun matrisi, 14 faz; devir belgeleri yazıldı                                                                                                                                                                                                                                                                                                                     | `main`                                 |
 
 - **Fa anahtarı ve iki el (Faz 6):** Büyük portede Orta Do ve üst portede yazılan notalar sağ el, alt portedekiler sol
@@ -336,6 +345,16 @@ Sohbet boyunca eklenen istekler (2026-10-07):
   ("🎹 Piyanoyla", "Şimdilik geç"); Günün Deşifresi haritada kart ve seviye dersleri; yeni oyun Uyuyan Ejderha.
   Güç her klavyeye göre bir kez ayarlanır (en yumuşak ve en güçlü üç vuruş), çünkü klavyelerin hız eğrileri farklı.
   Deşifre parçaları kuralla yazılır (iki ölçülük cümleler, adım adım hareket, soru-cevap bitişi), aynı gün aynı parça.
+
+- **Akor Okuma Atölyesi:** Plan (`/mnt/project-files/akor-okuma/plan.md`) karar kartında onaylandı ("Onay, Ay Işığı CC
+  BY-SA ile"): ayrı bir alan ve Akorlar ünitesine üç köprü ders; Atölye Başlangıç bitince açılır, bir derste yıldız
+  sonrakini, bir seviyede yıldız sonraki seviyeyi açar; cevaplar dokunarak, kök soruları klavyeyle de, akor çaldırmak
+  yok; yıldız doğruluğa göre, okuma hızı ayrıca ölçülür. Eser ölçüleri yalnızca Mutopia'nın kamu malı dizgilerinden
+  programla aktarılır ve cevap anahtarı testlerde notalardan doğrulanır; BWV 999 kamu malı gitar dizgisinden Do minöre
+  ve piyanoya uyarlanır; Ay Işığı Mutopia'nın CC BY-SA dizgisinden (yalnızca o veri dosyası CC BY-SA, kartında dizgiyi
+  yapanın adı ve lisans). Üç parça (A, B, C) üst üste PR. Köprü dersler atlanabilir; Akor Ustası rozeti onları
+  beklemez. Satie A'daki hiçbir derse gerekmediği için B'ye kaldı. Nota çiziminde kirişler artık ölçünün vuruşuna
+  göre gruplanır (eskiden kiriş bir susun yanından geçebiliyordu); bu Etüt Kitaplığı'nı da düzeltti.
 
 ## Açık konular
 

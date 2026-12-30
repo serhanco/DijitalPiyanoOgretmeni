@@ -73,6 +73,7 @@ src/
   games/etudes/           (phase 15a) scores imported from Mutopia (data/), score reader, catalog, Etüt Kitaplığı levels
   games/touch/            (phase 18) dynamics bands, TouchSession (touch, articulation, pedal), Uyuyan Ejderha, unit 6
   games/sight/            (phase 18) Günün Deşifresi: rule-written pieces per level, daily lesson and level progress
+  games/reading/          Akor Okuma Atölyesi: read chords from notes, voicings, questions rebuilt each play, levels, report
   games/theory/           Başlangıç unit: QuizSession (cards + quiz), theory content, gradual note lessons
   games/chords/           (phase 8) ChordListener + ChordSession, chord report, arpeggio steps / Arpej Sörfü plan, unit 6
   screens/                Home, NoteHunter, Results (simple state machine in App.tsx, no router)
@@ -108,11 +109,10 @@ Principles:
 
 ## Current state and next steps
 
-| Branch                         | State                                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------------------ |
-| `main`                         | Phases 0–17, Başlangıç, test mode, the rhythm curriculum, the game rounds and polish, live |
-| `claude/project-thread-fj207v` | Phase 18: placement test, Dokunuş unit, Uyuyan Ejderha, Günün Deşifresi (PR #50)           |
-| `claude/project-thread-781wfp` | R0 after the December review, stacked on phase 18 (small fixes, this guide made shorter)   |
+| Branch                         | State                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| `main`                         | Phases 0–18, R0, Başlangıç, test mode, the rhythm curriculum, the game rounds, live |
+| `claude/project-thread-dvl03v` | Akor Okuma Atölyesi part A: levels 1–4, three bridge lessons in the chords unit     |
 
 When a PR is merged, retarget the next one in the stack to `main`. Check live PR state with `gh pr list` before branching.
 
@@ -128,6 +128,11 @@ rhythms) → R5 store release and iOS (the old phase 19). Plans: `R2-deneyim-pla
 asked to **pause after each phase**: check the plan against the code, test, report with suggestions, and wait for
 the go.
 
+**Akor Okuma Atölyesi** (owner's request, 2026-12-30; plan `/mnt/project-files/akor-okuma/plan.md`, approved): an
+area that teaches only reading chords, broken chords and inversions, in parts A (levels 1–4, this branch), B (levels
+5–8, accompaniment patterns, Akor Postası game, BWV 999) and C (level 9, tuplets, Moonlight from Mutopia's CC BY-SA
+typesetting, the only non-PD data file), stacked PRs. Details in `docs/FAZLAR.md`.
+
 ## Testing in a real browser
 
 `scripts/smoke.mjs` plays real lessons in Chromium: the treble unit (drills, Nota Kuşu, Balon Patlatma, a lesson that
@@ -141,7 +146,7 @@ arpeggios, three Arpej Sörfü runs incl. a tempo ladder), a latency calibration
 
 ```bash
 npm run build && (npx vite preview --port 4173 &) && sleep 3
-CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome npm run smoke -- /tmp/screens
+CHROMIUM_PATH=/opt/pw-browsers/chromium npm run smoke -- /tmp/screens
 ```
 
 `scripts/layout.mjs` (**layout suite**, in CI) opens one lesson of every game type (theory, drills incl. intro, wide
@@ -159,7 +164,7 @@ It writes `rapor.md` / `rapor.json` and screenshots. Warnings (⚠️) and
 `KNOWN` problems (🟠, already reported) do not fail the run; remove a `KNOWN` entry when its fix lands. `LAYOUT_ONLY=space,bird`
 and `LAYOUT_VIEWPORTS=yatay` narrow a run.
 
-`SMOKE_ONLY=chords` plays Başlangıç (it unlocks the others) and then unit 6 (a few minutes instead of the whole curriculum); `SMOKE_ONLY=songs` plays Başlangıç and unit 9 (a section repeat, both hands, the Kanon tempo ladder, Konser); `SMOKE_ONLY=games` plays Nota Treni and the Oyun Salonu; `SMOKE_ONLY=test` checks test mode and the progress code; `SMOKE_ONLY=keys` plays the G major unit and the key circle; `SMOKE_ONLY=etudes` plays the Etüt Kitaplığı. Look at the screenshots after UI
+`SMOKE_ONLY=chords` plays Başlangıç (it unlocks the others) and then unit 6 (a few minutes instead of the whole curriculum); `SMOKE_ONLY=songs` plays Başlangıç and unit 9 (a section repeat, both hands, the Kanon tempo ladder, Konser); `SMOKE_ONLY=games` plays Nota Treni and the Oyun Salonu; `SMOKE_ONLY=test` checks test mode and the progress code; `SMOKE_ONLY=keys` plays the G major unit and the key circle; `SMOKE_ONLY=etudes` plays the Etüt Kitaplığı; `SMOKE_ONLY=reading` plays the Akor Okuma Atölyesi (locks, a report with a wrong answer, picture answers, level 3 for Akor Gözü, Bach's bars, a bridge lesson). Look at the screenshots after UI
 changes. Piano samples fail to load in a sandbox without network; the script ignores
 that error.
 

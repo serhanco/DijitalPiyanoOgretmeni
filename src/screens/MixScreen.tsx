@@ -12,6 +12,7 @@ import { mixReport } from '../progress/mix'
 import { cardResults, type CardResult, chordLabel, countsText } from '../progress/srs'
 import { arpeggioTitle } from '../games/chords/arpeggio'
 import { partTitle } from '../games/scales/steps'
+import { parseSymbol, slashName } from '../games/reading/read'
 import { finishPending, useFinishRequest } from '../testing/finishRequest'
 import { solfegeName } from '../music/notes'
 import { LessonPlayer, type LessonScreenProps } from './LessonPlayer'
@@ -162,8 +163,15 @@ export function MixScreen({ lesson, onFinish, onExit }: LessonScreenProps) {
   )
 }
 
+const symbolName = (symbol: string) => slashName(parseSymbol(symbol))
+
 /** What a phase holds: the notes, chords, scales or arpeggios by name. */
 function phaseDetail(l: LessonScreenProps['lesson']): string {
+  if (l.reading)
+    return l.reading.steps
+      .flatMap((s) => ('chords' in s ? s.chords : []))
+      .map(symbolName)
+      .join(', ')
   if (l.chords) return l.chords.chords.map(chordLabel).join(', ')
   if (l.scales) return l.scales.map(partTitle).join(', ')
   if (l.arpeggios) return l.arpeggios.map(arpeggioTitle).join(', ')

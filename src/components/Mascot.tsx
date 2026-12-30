@@ -15,8 +15,8 @@ interface Props {
   /** Speech bubble text. */
   say?: string | null
   className?: string
-  /** Dress-up: the detective hat and magnifier of Kulak Dedektifi. */
-  outfit?: 'detective'
+  /** Dress-up: the detective hat and magnifier of Kulak Dedektifi, the reading glasses of the Akor Okuma Atölyesi. */
+  outfit?: 'detective' | 'reader'
   /** Kostüm dolabı: the costume to wear; by default the one picked in the wardrobe (`null` = none). */
   costume?: CostumeId | null
 }
@@ -225,6 +225,22 @@ function Costume({ id, mood }: { id: CostumeId; mood: MascotMood }) {
   }
 }
 
+/** Akor Okuma Atölyesi: round reading glasses, the eyes showing through; they glint on a right answer. */
+function ReadingGlasses({ mood }: { mood: MascotMood }) {
+  const frame = { stroke: '#2b1a5c', strokeWidth: 3, strokeLinecap: 'round' as const }
+  return (
+    <g>
+      <circle cx={44} cy={66} r={11.5} fill="#fff" fillOpacity={0.18} {...frame} />
+      <circle cx={73} cy={64} r={11.5} fill="#fff" fillOpacity={0.18} {...frame} />
+      <path d="M55.5 64 q3 -3.5 6 -1.5" fill="none" {...frame} />
+      <path d="M32.5 64 l-9 -4 M84.5 62 l7 -4" fill="none" {...frame} strokeWidth={2.5} />
+      {(mood === 'happy' || mood === 'cheer') && (
+        <path d="M37 60 l5 -3 M66 58 l5 -3" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" opacity={0.9} />
+      )}
+    </g>
+  )
+}
+
 export function Mascot({ mood = 'idle', pulse = 0, size = 120, say, className, outfit, costume }: Props) {
   const picked = useProfile((s) => s.costume)
   // The game's own outfit (Kulak Dedektifi) wins over the wardrobe.
@@ -305,6 +321,7 @@ export function Mascot({ mood = 'idle', pulse = 0, size = 120, say, className, o
           <circle cx={84} cy={78} r={5} fill="#ff8fb1" opacity={0.7} />
           <Mouth mood={mood} />
           {outfit === 'detective' && <DetectiveOutfit mood={mood} />}
+          {outfit === 'reader' && <ReadingGlasses mood={mood} />}
           {wear && <Costume id={wear} mood={mood} />}
         </motion.g>
         {mood === 'sleep' && (

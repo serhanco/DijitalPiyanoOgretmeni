@@ -53,6 +53,29 @@ describe('isUnlocked', () => {
     expect(isUnlocked(lessons[old + 2].id, best)).toBe(false)
   })
 
+  it('steps over the reading bridges in the chords unit, and finishes the unit without them', () => {
+    const lessons = UNITS.find((u) => u.id === 'chords')!.lessons
+    const bridges = lessons.filter((l) => l.bridge)
+    expect(bridges.map((l) => l.id)).toEqual(['chord-read-1', 'chord-read-2', 'chord-read-3'])
+    const stars: Record<string, number> = Object.fromEntries(
+      UNITS.find((u) => u.id === 'basics')!.lessons.map((l) => [l.id, 1]),
+    )
+    const best = (id: string) => stars[id] ?? 0
+    // The first lesson to play opens without its bridge; each bridge opens with the lesson before it.
+    expect(isUnlocked('chord-major', best)).toBe(true)
+    expect(isUnlocked('chord-read-1', best)).toBe(true)
+    for (const l of lessons) if (!l.bridge && l.kind !== 'boss') stars[l.id] = 1
+    for (const l of lessons) expect(isUnlocked(l.id, best), l.id).toBe(true)
+    expect(unitDone('chords', best)).toBe(true)
+    // A bridge stands right before the lesson that plays what it reads.
+    for (const [bridge, next] of [
+      ['chord-read-1', 'chord-major'],
+      ['chord-read-2', 'chord-inversions'],
+      ['chord-read-3', 'arpeggio-1'],
+    ])
+      expect(lessons[lessons.findIndex((l) => l.id === bridge) + 1].id).toBe(next)
+  })
+
   it('starts the map with the basics unit', () => {
     expect(UNITS[0].id).toBe('basics')
     expect(UNITS[0].lessons[0].kind).toBe('theory')

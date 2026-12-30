@@ -13,6 +13,8 @@ export interface SessionRow {
   stars: number
   xp: number
   failed: boolean
+  /** The lesson's kind (stored with the outcome since phase 2; older rows may lack it). */
+  kind?: string
   /** Rhythm lessons: the timing distribution. */
   timing?: { counts: Record<string, number>; meanOffsetMs: number | null; bpm: number }
 }

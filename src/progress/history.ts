@@ -61,6 +61,20 @@ export async function rhythmSessions(limit = 12): Promise<SessionRow[]> {
     .toArray()
 }
 
+/**
+ * Akor Okuma Atölyesi: the average reading time of the last `limit` reading lessons (each lesson's own
+ * average), or null before the first one.
+ */
+export async function readingSpeed(limit = 5): Promise<number | null> {
+  const rows = await db.sessions
+    .orderBy('at')
+    .reverse()
+    .filter((s) => s.kind === 'reading' && s.avgReactionMs !== null)
+    .limit(limit)
+    .toArray()
+  return rows.length ? rows.reduce((a, r) => a + r.avgReactionMs!, 0) / rows.length : null
+}
+
 /** Every spaced-repetition card. */
 export async function allCards(): Promise<Card[]> {
   return db.review.toArray()

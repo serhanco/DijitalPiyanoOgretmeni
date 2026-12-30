@@ -1,5 +1,6 @@
 import { CHORD_LESSONS } from '../games/chords/lessons'
 import { ETUDE_LESSONS } from '../games/etudes/lessons'
+import { READING_LESSONS } from '../games/reading/lessons'
 import { EAR_LESSONS } from '../games/ear/lessons'
 import { BASS_LESSONS } from '../games/noteHunter/bassLessons'
 import { HANDS_LESSONS } from '../games/noteHunter/handsLessons'
@@ -147,18 +148,25 @@ export const ALL_LESSONS: NoteLesson[] = UNITS.flatMap((u) => u.lessons)
 
 export const BOSS_LESSON_IDS: string[] = ALL_LESSONS.filter((l) => l.kind === 'boss').map((l) => l.id)
 
-/** A lesson of the map or of the Etüt Kitaplığı. */
+/** A lesson of the map, the Etüt Kitaplığı or the Akor Okuma Atölyesi. */
 export function findLesson(id: string): NoteLesson | undefined {
-  return ALL_LESSONS.find((l) => l.id === id) ?? ETUDE_LESSONS.find((l) => l.id === id)
+  return (
+    ALL_LESSONS.find((l) => l.id === id) ??
+    ETUDE_LESSONS.find((l) => l.id === id) ??
+    READING_LESSONS.find((l) => l.id === id)
+  )
 }
+
+/** Lessons a unit can be finished without: the ones that need a real piano, and the short reading bridges. */
+const skippable = (l: NoteLesson) => !!l.piano || !!l.bridge
 
 /**
  * True when every lesson of the unit has at least one star. The boss is a bonus: it opens nothing. Lessons
- * that need a real piano (`piano`) can be skipped, so they are not needed either.
+ * that need a real piano (`piano`) and bridge lessons can be skipped, so they are not needed either.
  */
 export function unitDone(unitId: string, bestStars: (id: string) => number): boolean {
   const unit = UNITS.find((u) => u.id === unitId)
-  return !!unit && unit.lessons.every((l) => l.kind === 'boss' || !!l.piano || bestStars(l.id) >= 1)
+  return !!unit && unit.lessons.every((l) => l.kind === 'boss' || skippable(l) || bestStars(l.id) >= 1)
 }
 
 /**
@@ -177,8 +185,8 @@ export function openStars(
  * the learner already has stars in the unit, so earlier progress stays open);
  * each next lesson opens once the one before it has a star. A lesson added in
  * front of ones the learner has already passed is open too, so new lessons
- * never lock old progress. A lesson that needs a real piano opens with the one
- * before it and never holds back the next.
+ * never lock old progress. A lesson that needs a real piano, or a bridge
+ * lesson, opens with the one before it and never holds back the next.
  */
 export function isUnlocked(lessonId: string, bestStars: (id: string) => number): boolean {
   for (const unit of UNITS) {
@@ -186,10 +194,10 @@ export function isUnlocked(lessonId: string, bestStars: (id: string) => number):
     if (i === 0)
       return !unit.requires || unitDone(unit.requires, bestStars) || unit.lessons.some((l) => bestStars(l.id) >= 1)
     if (i > 0) {
-      // Lessons that need a real piano are stepped over: the one before them opens what follows.
+      // Lessons that can be skipped are stepped over: the one before them opens what follows.
       let from = i - 1
-      while (from > 0 && unit.lessons[from].piano) from--
-      if (from === 0 && unit.lessons[0].piano) return isUnlocked(unit.lessons[0].id, bestStars)
+      while (from > 0 && skippable(unit.lessons[from])) from--
+      if (from === 0 && skippable(unit.lessons[0])) return isUnlocked(unit.lessons[0].id, bestStars)
       return unit.lessons.slice(from).some((l) => bestStars(l.id) >= 1)
     }
   }

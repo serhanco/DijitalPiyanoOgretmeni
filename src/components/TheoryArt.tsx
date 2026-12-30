@@ -1,8 +1,10 @@
 // Static pictures for the theory lessons: a keyboard, a treble staff, a hand
-// with finger numbers and the note durations. Plain SVG, scaled by CSS; an
-// étude's bars come from the score view in their own chunk.
+// with finger numbers and the note durations, the chords of the Akor Okuma
+// Atölyesi (ChordArt). Plain SVG, scaled by CSS; a piece's bars come from the
+// score view in their own chunk.
 
 import { lazy, Suspense } from 'react'
+import { ChordArt } from './ChordArt'
 import type { Illustration, TouchSign } from '../games/theory/quiz'
 import { isRest, layoutRhythm, parseRhythm, VALUE_BEATS } from '../rhythm/rhythm'
 import { diatonicIndex, isBlackKey, type Letter, LETTERS, MIDDLE_C, parseNote, solfegeName } from '../music/notes'
@@ -647,8 +649,14 @@ function TouchArt({ signs }: Extract<Illustration, { kind: 'touch' }>) {
   )
 }
 
-export function TheoryArt({ art }: { art: Illustration }) {
+/**
+ * `gather`: a broken chord glides together into its block, once the question it belongs to is answered
+ * (true) or over and over on a card ('loop').
+ */
+export function TheoryArt({ art, gather = false }: { art: Illustration; gather?: boolean | 'loop' }) {
   switch (art.kind) {
+    case 'chords':
+      return <ChordArt {...art} gather={gather} />
     case 'keyboard':
       return <KeyboardArt {...art} />
     case 'staff':
@@ -666,7 +674,21 @@ export function TheoryArt({ art }: { art: Illustration }) {
     case 'score':
       return (
         <Suspense fallback={null}>
-          <ScoreArt piece={art.piece} bars={art.bars} />
+          <ScoreArt
+            piece={art.piece}
+            bars={art.bars}
+            staves={art.staves}
+            mark={art.mark}
+            // The room for the answer is kept from the start, so the picture does not jump when it appears.
+            labels={
+              art.answer && art.mark
+                ? {
+                    ...art.labels,
+                    ...(gather === true && { [art.mark.bar]: { text: art.answer, at: art.mark.from ?? 0 } }),
+                  }
+                : art.labels
+            }
+          />
         </Suspense>
       )
   }

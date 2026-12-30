@@ -129,6 +129,11 @@ describe('badges', () => {
     expect(ids).not.toContain('bass-master')
   })
 
+  it('awards the Akor Gözü badge for the inversions level of the Atölye', () => {
+    expect(newlyEarnedBadges({ ...ctx, readingLevelsDone: [1, 2] }, []).map((b) => b.id)).not.toContain('chord-eye')
+    expect(newlyEarnedBadges({ ...ctx, readingLevelsDone: [1, 2, 3] }, []).map((b) => b.id)).toContain('chord-eye')
+  })
+
   it('awards the two-hand and bartender badges for their lessons', () => {
     const two = newlyEarnedBadges({ ...ctx, outcome: outcome({ lessonId: 'grand-hands-1', stars: 2 }) }, [])
     expect(two.map((b) => b.id)).toContain('two-hands')

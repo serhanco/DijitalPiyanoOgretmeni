@@ -6,6 +6,7 @@ import { BASS_LESSONS } from '../games/noteHunter/bassLessons'
 import { CHORD_LESSONS } from '../games/chords/lessons'
 import { SCALE_LESSONS } from '../games/scales/lessons'
 import { ETUDE_LEVELS } from '../games/etudes/lessons'
+import { readingLevelsDone } from '../games/reading/lessons'
 import {
   type Badge,
   DEFAULT_DAILY_GOAL,
@@ -272,7 +273,8 @@ export const useProfile = create<ProfileState>()(
             allTrebleLessonIds: TREBLE_LESSONS.map((l) => l.id),
             allBassLessonIds: BASS_LESSONS.map((l) => l.id),
             allScaleLessonIds: SCALE_LESSONS.map((l) => l.id),
-            allChordLessonIds: CHORD_LESSONS.map((l) => l.id),
+            // The bridge lessons from the Atölye are optional: the badge does not wait for them.
+            allChordLessonIds: CHORD_LESSONS.filter((l) => !l.bridge).map((l) => l.id),
             bossesDefeated: BOSS_LESSON_IDS.filter((id) => (lessons[id]?.bestStars ?? 0) >= 1).length,
             bossCount: BOSS_LESSON_IDS.length,
             weeklyDone: q.weeklyDone,
@@ -281,6 +283,7 @@ export const useProfile = create<ProfileState>()(
             etudeLevelsDone: ETUDE_LEVELS.filter((l) =>
               l.lessons.every((x) => (lessons[x.id]?.bestStars ?? 0) >= 1),
             ).map((l) => l.level),
+            readingLevelsDone: readingLevelsDone((id) => lessons[id]?.bestStars ?? 0),
           },
           Object.keys(s.badges),
         )

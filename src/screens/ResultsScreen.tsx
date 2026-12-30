@@ -9,6 +9,9 @@ import type { EarSummary } from '../games/ear/session'
 import type { MemorySummary } from '../games/memory/engine'
 import type { DuetSummary } from '../games/duet/session'
 import { type NoteLesson, PATTERN_KINDS } from '../games/noteHunter/lessons'
+import { isReadingId } from '../games/reading/lessons'
+import { SPEED_STEP_MS } from '../games/reading/meta'
+import type { ReadingSummary } from '../games/reading/report'
 import type { ScaleSummary } from '../games/scales/steps'
 import type { HandStat, SessionSummary, SyncSummary, TimingSummary } from '../games/noteHunter/summary'
 import { describeOffset, JUDGEMENT_LABELS, JUDGEMENTS } from '../rhythm/timing'
@@ -47,10 +50,13 @@ interface Props {
   moves?: CardMove[] | null
   /** Rhythm lessons: the suggested tempo moved by this play. */
   tempo?: { from: number; to: number }
+  /** Opens the Akor Okuma Atölyesi (offered after a bridge reading lesson). */
+  onWorkshop?: () => void
 }
 
 const pct = (x: number) => `%${Math.round(x * 100)}`
-const secs = (ms: number | null) => (ms === null ? '–' : `${(ms / 1000).toFixed(1)} sn`)
+/** Seconds with a decimal comma, as Turkish writes them: "0,8 sn". */
+const secs = (ms: number | null) => (ms === null ? '–' : `${(ms / 1000).toFixed(1).replace('.', ',')} sn`)
 
 function Bar({ value }: { value: number }) {
   const tone = value >= 0.9 ? 'good' : value >= 0.7 ? 'mid' : 'low'
@@ -273,6 +279,66 @@ function TempoLadderCard({ ladder }: { ladder: TempoLadderSummary }) {
 }
 
 /** Kulak Dedektifi: cases solved, replays, and the answers most often confused, with advice. */
+/** Akor okuma: the reading time against the last lessons, what tempted the wrong answers, the answers confused. */
+function ReadingCard({ reading, onWorkshop }: { reading: ReadingSummary; onWorkshop?: () => void }) {
+  const { avgMs, previousMs } = reading
+  const change = avgMs !== null && previousMs !== null ? previousMs - avgMs : null
+  return (
+    <section className="card reading-card">
+      <h2>👓 Okuma</h2>
+      {avgMs !== null && (
+        <p data-reading-ms={Math.round(avgMs)}>
+          Bir akoru ortalama <b>{secs(avgMs)}</b> içinde okudun
+          {reading.fastestMs !== null && <> (en hızlısı {secs(reading.fastestMs)})</>}.
+          {change !== null &&
+            (change > SPEED_STEP_MS ? (
+              <> Önceki derslerden {secs(change)} daha hızlı. 🚀</>
+            ) : change < -SPEED_STEP_MS ? (
+              <> Önceki derslerde {secs(previousMs)} idi: bugün acele etmedin, bu da iyi.</>
+            ) : (
+              <> Önceki derslerle aynı hızda.</>
+            ))}
+        </p>
+      )}
+      {reading.traps.length > 0 && (
+        <>
+          <p className="small muted">Seni en çok yanıltanlar:</p>
+          <ul>
+            {reading.traps.map((t) => (
+              <li key={t.trap}>
+                <b>{t.label}</b>: {t.count} kez. {t.tip}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {reading.confusions.length > 0 && (
+        <>
+          <p className="small muted">Karıştırdıkların:</p>
+          <ul>
+            {reading.confusions.map((c) => (
+              <li key={`${c.right}|${c.said}`}>
+                “{c.right}” yerine “{c.said}” dedin{c.count > 1 ? `: ${c.count} kez` : ''}.
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!reading.traps.length && !reading.confusions.length && <p>Hiçbir akoru karıştırmadın. 👓</p>}
+      {onWorkshop && (
+        <>
+          <p className="small muted">
+            Akor Okuma Atölyesi’nde daha fazlası var: çevrimler, arpejler, Bach ve Beethoven’dan ölçüler.
+          </p>
+          <button className="btn btn-small workshop-btn" onClick={onWorkshop}>
+            Atölye’ye git
+          </button>
+        </>
+      )}
+    </section>
+  )
+}
+
 function EarCard({ ear }: { ear: EarSummary }) {
   return (
     <section className="card ear-card">
@@ -518,7 +584,13 @@ function BoxMeter({ box }: { box: number }) {
   )
 }
 
-const KIND_ICONS: Record<CardMove['kind'], string> = { note: '♪', chord: '🎼', scale: '🎹', arpeggio: '〰️' }
+const KIND_ICONS: Record<CardMove['kind'], string> = {
+  note: '♪',
+  chord: '🎼',
+  scale: '🎹',
+  arpeggio: '〰️',
+  read: '👓',
+}
 
 const moveText = (m: CardMove) =>
   m.from === null
@@ -803,7 +875,18 @@ function DuelLine({ lesson, score, unit, trial }: { lesson: NoteLesson; score: n
   )
 }
 
-export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome, onPractice, moves, tempo }: Props) {
+export function ResultsScreen({
+  lesson,
+  summary,
+  reward,
+  trial,
+  onRetry,
+  onHome,
+  onPractice,
+  moves,
+  tempo,
+  onWorkshop,
+}: Props) {
   const practiceNotes = [...new Set(summary.weakest.map((n) => n.midi))]
   const practiceClefs = new Set(summary.weakest.map((n) => n.clef))
   const practiceClef: Clef | 'grand' = practiceClefs.size === 1 ? [...practiceClefs][0] : 'grand'
@@ -1017,6 +1100,23 @@ export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome,
             <span className="stat-label">Kaçırılan</span>
           </div>
         </div>
+      ) : summary.reading ? (
+        <div className="stat-row">
+          <div className="stat">
+            <span className="stat-value">{pct(summary.accuracy)}</span>
+            <span className="stat-label">İlk bakışta doğru</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value">
+              {summary.firstTry}/{summary.total}
+            </span>
+            <span className="stat-label">Doğru soru</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value">{secs(summary.reading.avgMs)}</span>
+            <span className="stat-label">Okuma süresi</span>
+          </div>
+        </div>
       ) : summary.quiz ? (
         <div className="stat-row">
           <div className="stat">
@@ -1074,6 +1174,9 @@ export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome,
           </ul>
         </section>
       )}
+      {summary.reading && (
+        <ReadingCard reading={summary.reading} onWorkshop={lesson.bridge && !trial ? onWorkshop : undefined} />
+      )}
       {summary.chords && <ChordCard chords={summary.chords} />}
       {summary.scale && (
         <ScaleCard scale={summary.scale} arpeggio={lesson.kind === 'arpeggio' || lesson.kind === 'surf'} />
@@ -1130,7 +1233,7 @@ export function ResultsScreen({ lesson, summary, reward, trial, onRetry, onHome,
 
       <div className="actions">
         <button className="btn btn-secondary" onClick={onHome}>
-          {lesson.salon ? 'Salona dön' : 'Derslere dön'}
+          {lesson.salon ? 'Salona dön' : isReadingId(lesson.id) ? 'Atölye’ye dön' : 'Derslere dön'}
         </button>
         <button className="btn" onClick={onRetry}>
           Tekrar oyna

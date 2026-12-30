@@ -7,6 +7,7 @@ import { HomeShortcuts } from '../components/HomeShortcuts'
 import { MidiPanel } from '../components/MidiPanel'
 import { QuestBoard } from '../components/QuestBoard'
 import { EtudeCard } from '../components/EtudeCard'
+import { WorkshopCard } from '../components/WorkshopCard'
 import { SightCard } from '../components/SightCard'
 import { FriendsCard } from '../components/FriendsCard'
 import { clearToast, useAccount } from '../cloud/account'
@@ -45,6 +46,7 @@ interface Props {
   onSetup: () => void
   onSalon: () => void
   onEtudes: () => void
+  onWorkshop: () => void
   onSight: () => void
   onFriends: () => void
   /** Starts the placement test (the Başlangıç banner's "Biraz biliyorum"). */
@@ -125,6 +127,7 @@ export function HomeScreen({
   onSetup,
   onSalon,
   onEtudes,
+  onWorkshop,
   onSight,
   onFriends,
   onPlacement,
@@ -174,18 +177,26 @@ export function HomeScreen({
 
   // The first unlocked lesson without stars is where the learner is.
   // Bosses are a side challenge: they wave their own bubble.
-  // Without a MIDI keyboard the lessons that need a real piano are stepped over.
+  // Without a MIDI keyboard the lessons that need a real piano are stepped over, and a bridge lesson the
+  // learner has already gone past (the lesson after it has a star) does not call them back.
+  const passed = (l: NoteLesson) => {
+    const unit = UNITS.find((u) => u.lessons.includes(l))!
+    return unit.lessons.slice(unit.lessons.indexOf(l) + 1).some((x) => bestStars(x.id) > 0)
+  }
   const current = UNITS.flatMap((u) => u.lessons).find(
     (l) =>
       l.kind !== 'boss' &&
       unlockedLesson(l.id) &&
       bestStars(l.id) === 0 &&
       !placed(l.id) &&
-      !(l.piano && !midiConnected),
+      !(l.piano && !midiConnected) &&
+      !(l.bridge && passed(l)),
   )
 
   // A finished unit (boss included) folds into its banner; test mode and a lesson just left keep it open.
-  const allDone = (unit: (typeof UNITS)[number]) => !unit.comingSoon && unit.lessons.every((l) => bestStars(l.id) > 0)
+  // Bridge lessons are optional: a unit is done without them.
+  const allDone = (unit: (typeof UNITS)[number]) =>
+    !unit.comingSoon && unit.lessons.every((l) => l.bridge || bestStars(l.id) > 0)
   const finished = (unit: (typeof UNITS)[number]) =>
     !testMode && allDone(unit) && !unit.lessons.some((l) => mapNodeOf(l) === focus || l.id === focus)
   // Back from the lesson that finished a unit: confetti, a golden path and Notiş dancing, once per unit.
@@ -276,6 +287,7 @@ export function HomeScreen({
       <DailyMixCard onStart={onStart} back={focus === MIX_LESSON_ID} />
       <SalonCard onOpen={onSalon} />
       <EtudeCard onOpen={onEtudes} />
+      <WorkshopCard onOpen={onWorkshop} />
       <SightCard onStart={onStart} onOpen={onSight} />
       {!wide && <HomeShortcuts onSetup={onSetup} />}
 

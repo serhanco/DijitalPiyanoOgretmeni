@@ -699,3 +699,52 @@ Phase 18 (placement and new skills, `claude/project-thread-fj207v`; plan in `/mn
   cloud), badge Gözü Pek Okuyucu (7 days).
 - `npm run piano` plays the whole Dokunuş unit with velocities and the pedal, the dragon and the daily piece; layout
   cases `theory-touch`, `touch`, `touch-legato`, `touch-balance`, `touch-pedal`, `dragon`, `sight`.
+
+Akor Okuma Atölyesi, part A (`claude/project-thread-dvl03v`; plan in `/mnt/project-files/akor-okuma/plan.md`,
+approved with Moonlight from Mutopia's CC BY-SA typesetting in part C):
+
+- **Reading only, no playing.** Lessons of `kind: 'reading'` carry `NoteLesson.reading: ReadingSpec`
+  (`games/reading/spec.ts`: cards, then `ReadStep`s, `{ excerpt }` bars of real pieces or fixed `{ question }`s);
+  `TheoryScreen` plays them, calling `buildReading(spec)` (`build.ts`) on every open, so the chords, octaves and
+  options are new each time (no chord twice in a row, also across steps). Pure modules: `read.ts` (`readChord` reads
+  spelled notes back into root, quality and inversion by stacking thirds on the letters; names, letter and slash
+  symbols, `parseSymbol`), `voicing.ts` (`blockVoicing` on treble, bass or grand staff within a ledger line,
+  `brokenVoicing` shapes up, down, wave, leap, open, two octaves, split between the hands), `questions.ts` (asks
+  `name root inversion quality symbol gap parts shape picture bass direction count`; the right option first, every
+  wrong one a reader's mistake tagged with a `Trap`: lowest note taken for the root, other colour, a chord sharing two
+  notes, another inversion, a neighbouring note), `meta.ts` (`ReadMeta` on each question: what it reads, for the
+  report, the review cards and the tests), `excerpts.ts` (the notes sounding in a shaded window of a score, tied and
+  held ones too; the art colours them and writes the answer on the bar once solved), `report.ts`.
+- **Levels** (`lessons.ts` `READING_LEVELS`, ids `read-<level>-<n>`, 20 lessons): 1 Üç Sesli Akor, 2 Fa Anahtarı ve
+  İki Porte, 3 Çevrimler, 4 Kırık Akorlar ve Arpejler. `readingOpen`: a star opens the next lesson, a star anywhere in
+  a level opens the next level; `readingLevelsDone` (every lesson starred). **Bridges** in the chords unit
+  (`chord-read-1/2/3` before `chord-major`, `chord-inversions`, `arpeggio-1`, `NoteLesson.bridge`): skippable like
+  piano-only lessons (`isUnlocked`, `unitDone`, the map's `current`), Akor Ustası does not wait for them, their report
+  links to the Atölye.
+- **Pieces** (`pieces.ts`, data in `games/etudes/data/`, Public Domain, MIDI-checked): BWV 846 (35 bars), Chopin Op.
+  28 No. 20 (13 bars), Für Elise (bars 1–23 of 126, `excerpt` on the score); Burgmüller Op. 100 Nos. 1, 2, 16 come from
+  the library. Importer: `import.mjs <id> <dir>[#from-to]` takes a bar range (stopping before a tuplet or a key
+  change), and reads the licence from an included file too. Satie's Gymnopédie 1 imported clean but waits for part B.
+- **Quiz additions** (`games/theory/quiz.ts`): illustration `chords` (`components/ChordArt.tsx`: chords on one or two
+  staves, marks `root` / `parts` / `gap`, labels; `gather` slides a broken chord's notes into a block, looping on the
+  cards and once when solved), `score` gets `staves`, `mark` (shaded window, coloured notes), `labels` and `answer`;
+  `optionArt` (picture answers, `.quiz-options.pictures`), `optionSounds` (a wrong answer sounds the chord chosen),
+  `solvedSound`, `read`. `QuizSession.open(at)` times the first answer into `QuestionRecord.ms`. After a right answer
+  the screen pauses `READ_PAUSE_MS` (1.1–2.4 s, the chord's length) while the chord sounds; Notiş wears glasses
+  (outfit `reader`). `window.__dpoTheory` adds `solved` and `questions`.
+- **Report** (`summarizeReading`, `SessionSummary.reading`, results `ReadingCard` with `[data-reading-ms]`): topics by
+  ask and, when a lesson mixes them, by colour, inversion, staff and texture; traps with a tip ("Önce boşluğu bul…"),
+  answers said instead of the right ones, the average reading time (first answers that were right) against the last
+  lessons (`history.readingSpeed`). Stars by accuracy only.
+- **Review:** `srs.ts` cards `read:<root>:<quality>:<inversion>:<staff>` ("Okuma: Do Majör · 1. çevrim · fa
+  anahtarı"); Günün Karışımı's `readPhase` (6 chords, at least 3 due). Badge Akor Gözü (👓, level 3 done).
+- **Screens:** map `WorkshopCard` (`[data-node="workshop"]`, after Başlangıç), `WorkshopScreen` (`.salon.workshop`,
+  rows `.etude-row[data-reading]`, `.back` on the lesson just played, `[data-speed]` the average reading time);
+  results say "Atölye’ye dön" for `read-` lessons. Icons `reading`, `workshop`.
+- **Notation fixes** in `ScoreView` (also the Etüt Kitaplığı): short notes beamed per beat of the metre
+  (`beamGroupBeats`: by the beat, the dotted quarter in 6/8 and 3/8, the half note in 2/2), a rest ends a beam
+  group, a voice's rest moves clear of the other voice; `labels` (chord names over bars, `{ text, at }` for a beat).
+- Tests: `games/reading/reading.test.ts` (every lesson × 25 seeds re-reads each answer from the notes drawn; every
+  excerpt's answer from the score data), layout cases `read-chords`, `read-picture`, `read-grand`, `read-split`,
+  `read-piece`, `read-bridge` with a new check that a picture stays inside its box and clear of the answers,
+  `SMOKE_ONLY=reading`.

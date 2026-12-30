@@ -14,7 +14,7 @@ import {
   tonicName,
 } from './scales'
 
-export type ChordQuality = 'major' | 'minor' | 'dim' | 'dom7' | 'maj7' | 'min7'
+export type ChordQuality = 'major' | 'minor' | 'dim' | 'dom7' | 'maj7' | 'min7' | 'dim7' | 'hdim7'
 /** 0 = root position; 1, 2 (and 3 for seventh chords) = inversions. */
 export type Inversion = 0 | 1 | 2 | 3
 
@@ -26,6 +26,9 @@ const INTERVALS: Record<ChordQuality, number[]> = {
   dom7: [0, 4, 7, 10],
   maj7: [0, 4, 7, 11],
   min7: [0, 3, 7, 10],
+  /** Eksik yedili (B-D-F-A♭) and yarım eksik yedili (B-D-F-A): the chord readers meet in Bach. */
+  dim7: [0, 3, 6, 9],
+  hdim7: [0, 3, 6, 10],
 }
 
 export const QUALITY_LABELS: Record<ChordQuality, string> = {
@@ -35,6 +38,8 @@ export const QUALITY_LABELS: Record<ChordQuality, string> = {
   dom7: '7',
   maj7: 'Majör 7',
   min7: 'Minör 7',
+  dim7: 'Eksik 7',
+  hdim7: 'Yarım Eksik 7',
 }
 
 /** Report topics: chord families. */
@@ -46,6 +51,8 @@ export const QUALITY_GROUP: Record<ChordQuality, QualityGroup> = {
   dom7: 'seventh',
   maj7: 'seventh',
   min7: 'seventh',
+  dim7: 'seventh',
+  hdim7: 'seventh',
 }
 export const GROUP_LABELS: Record<QualityGroup, string> = {
   major: 'Majör akorlar',
@@ -63,10 +70,21 @@ export function chordName(root: Tonic, quality: ChordQuality): string {
   return quality === 'dom7' ? `${tonicName(root)}7` : `${tonicName(root)} ${QUALITY_LABELS[quality]}`
 }
 
+/** Suffixes of the short symbols ("m", "7", "°7"), the same after a solfège name and after a letter. */
+export const QUALITY_SUFFIX: Record<ChordQuality, string> = {
+  major: '',
+  minor: 'm',
+  dim: '°',
+  dom7: '7',
+  maj7: 'maj7',
+  min7: 'm7',
+  dim7: '°7',
+  hdim7: 'ø7',
+}
+
 /** Short symbol for small labels: "Do", "Lam", "Sol7", "Domaj7", "Rem7", "Si°". */
 export function chordSymbol(root: Tonic, quality: ChordQuality): string {
-  const suffix = { major: '', minor: 'm', dim: '°', dom7: '7', maj7: 'maj7', min7: 'm7' }[quality]
-  return `${tonicName(root)}${suffix}`
+  return `${tonicName(root)}${QUALITY_SUFFIX[quality]}`
 }
 
 /** The chord in root position, the root in `octave`, spelled by thirds (B♭ D F, never A# D F). */

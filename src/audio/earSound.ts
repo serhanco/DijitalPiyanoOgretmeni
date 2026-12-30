@@ -60,6 +60,8 @@ export interface SoundPart {
   velocity?: number | number[]
   /** Dokunuş: how long each note sounds, as a share of its time (0.3 staccato, 1.1 legato). */
   hold?: number
+  /** This part's own time per note (an arpeggio played faster than the call's `noteMs`). */
+  noteMs?: number
 }
 
 export const NOTE_MS = 650
@@ -78,8 +80,9 @@ export function playParts(
   let at = 0
   parts.forEach((part, i) => {
     const steps = part.together ? [part.notes] : part.notes.map((n) => [n])
+    const ms = part.noteMs ?? noteMs
     steps.forEach((step, k) => {
-      const hold = part.hold ? noteMs * part.hold : part.together ? noteMs * 1.8 : noteMs * 0.9
+      const hold = part.hold ? ms * part.hold : part.together ? ms * 1.8 : ms * 0.9
       const v = part.velocity
       const velocity = Array.isArray(v) ? (v[k] ?? 0.75) : (v ?? (part.together ? 0.6 : 0.75))
       cancels.push(
@@ -90,7 +93,7 @@ export function playParts(
           }
         }, at),
       )
-      at += part.together ? noteMs * 2 : noteMs
+      at += part.together ? ms * 2 : ms
     })
     if (i < parts.length - 1) at += PART_GAP_MS
   })

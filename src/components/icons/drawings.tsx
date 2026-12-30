@@ -47,6 +47,7 @@ export type IconName =
   | 'cloud'
   | 'friends'
   | 'sight'
+  | 'workshop'
 
 export const DRAWINGS: Record<IconName, ReactNode> = {
   // Teori: an open book with a note on its right page.
@@ -449,6 +450,38 @@ export const DRAWINGS: Record<IconName, ReactNode> = {
       <path d="M8 10 q16 -12 32 0 q-16 12 -32 0 z" fill="#fff" {...line} />
       <circle cx={24} cy={10} r={4.2} fill={BLUE} {...line} strokeWidth={1.4} />
       <circle cx={24} cy={10} r={1.6} fill={INK} />
+    </g>
+  ),
+  // Akor okuma: a chord stacked on the staff, read through Notiş's round glasses.
+  reading: (
+    <g>
+      <g {...line} strokeWidth={1.3} opacity={0.45}>
+        <path d="M6 24 h36 M6 30 h36 M6 36 h36 M6 42 h36" />
+      </g>
+      <Head x={24} y={42} fill={PURPLE} />
+      <Head x={24} y={36} fill={BLUE} />
+      <Head x={24} y={30} fill={RED} />
+      <circle cx={14} cy={13} r={7.5} fill="#fff" fillOpacity={0.55} {...line} />
+      <circle cx={34} cy={13} r={7.5} fill="#fff" fillOpacity={0.55} {...line} />
+      <path d="M21.5 12 q2.5 -3 5 0" fill="none" {...line} />
+      <path d="M11 10 q2 -2 4 -1 M31 10 q2 -2 4 -1" fill="none" {...line} strokeWidth={1.4} opacity={0.7} />
+    </g>
+  ),
+  // Akor Okuma Atölyesi: a board with a chord on its staff, and the reading glasses resting on its frame.
+  workshop: (
+    <g>
+      <path d="M14 40 l-5 6 M34 40 l5 6" {...line} strokeWidth={2.6} />
+      <rect x={5} y={8} width={38} height={32} rx={3} fill={WOOD_LIGHT} {...line} />
+      <rect x={9} y={12} width={30} height={24} rx={1.5} fill={PAPER} {...line} strokeWidth={1.6} />
+      <g {...line} strokeWidth={1.1} opacity={0.5}>
+        <path d="M12 18 h24 M12 22.5 h24 M12 27 h24 M12 31.5 h24" />
+      </g>
+      <Head x={21} y={31.5} rx={3.4} ry={2.6} fill={PURPLE} />
+      <Head x={21} y={27} rx={3.4} ry={2.6} fill={BLUE} />
+      <Head x={21} y={22.5} rx={3.4} ry={2.6} fill={RED} />
+      <circle cx={31} cy={7} r={4.5} fill="#fff" fillOpacity={0.7} {...line} strokeWidth={1.8} />
+      <circle cx={41} cy={7} r={4.5} fill="#fff" fillOpacity={0.7} {...line} strokeWidth={1.8} />
+      <path d="M35.5 6.5 q1 -1.5 1 0" fill="none" {...line} strokeWidth={1.8} />
     </g>
   ),
   // A lesson still closed.

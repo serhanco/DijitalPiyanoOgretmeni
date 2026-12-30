@@ -28,6 +28,8 @@ export interface ScoreSource {
   /** Length of an upbeat bar in quarter beats (0 when the piece starts on the downbeat). */
   pickup: number
   bars: number
+  /** Only these bars of the piece were imported (from 1, repeats written out; `of` = the piece's bars). */
+  excerpt?: { from: number; to: number; of: number }
   /** The tempo written in the source, quarter notes per minute. */
   bpm?: number
   /** Upper staff first; each voice is a list of bar strings. */
@@ -66,6 +68,16 @@ export interface ScoreEvent {
   clefChange: Clef | null
   /** The clef in force for this event. */
   clef: Clef
+}
+
+/**
+ * Quarter beats in one beam group, as VexFlow's defaults: a quarter in x/4, a half in x/2, a dotted quarter
+ * in 3/8, 6/8, 9/8 and 12/8, a quarter in the other x/8 bars.
+ */
+export function beamGroupBeats([count, unit]: [number, number]): number {
+  if (unit === 2) return 2
+  if (unit === 4) return 1
+  return ((count % 3 === 0 ? 3 : 2) * 4) / unit
 }
 
 export interface ScoreBar {
