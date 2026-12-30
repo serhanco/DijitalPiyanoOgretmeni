@@ -19,8 +19,15 @@ import {
   dueCounts,
   nextBox,
   noteKey,
+  readKey,
+  readLabel,
   scaleKey,
 } from './srs'
+import { buildReading } from '../games/reading/build'
+import { READING_LESSONS } from '../games/reading/lessons'
+import { parseSymbol } from '../games/reading/read'
+import { summarizeReading } from '../games/reading/report'
+import { QuizSession } from '../games/theory/quiz'
 
 const TODAY = '2026-10-17'
 
@@ -152,6 +159,23 @@ describe('cards from lessons', () => {
     ])
   })
 
+  it('takes the chords read in an Akor Okuma lesson, per inversion and staff', () => {
+    const lesson = READING_LESSONS.find((l) => l.id === 'read-3-1')!
+    const spec = buildReading(lesson.reading!, () => 0.3)
+    const quiz = new QuizSession(spec)
+    // Every question right on the first try.
+    for (const q of spec.questions) if (q.type === 'choice') quiz.choose(q.answer)
+    const cards = cardResults(lesson, summarizeReading(spec, quiz.records))
+    expect(cards.length).toBeGreaterThan(0)
+    for (const c of cards) {
+      expect(c.data.kind).toBe('read')
+      expect(c.accuracy).toBe(1)
+    }
+    const cOnE = { ...parseSymbol('C/E'), staff: 'bass' as const }
+    expect(readKey(cOnE)).toBe('read:c0:major:1:bass')
+    expect(readLabel(cOnE)).toBe('Okuma: Do Majör · 1. çevrim · fa anahtarı')
+  })
+
   it('uses the cards a boss or mix collected from its phases', () => {
     const cards = [
       { key: 'k', label: 'K', data: { kind: 'note' as const, clef: 'bass' as const, midi: 48 }, shown: 1, accuracy: 1 },
@@ -225,6 +249,37 @@ describe('Günün Karışımı', () => {
     expect(scales.scales).toEqual([SCALE_LESSONS[0].scales![0]])
   })
 
+  it('reads the chords that are due on their staff', () => {
+    const readCard = (symbol: string, due: string): Card => {
+      const c = parseSymbol(symbol)
+      const data = { kind: 'read' as const, ...c, staff: 'treble' as const }
+      return {
+        key: readKey(data),
+        kind: 'read',
+        label: readLabel(data),
+        data,
+        box: 1,
+        due,
+        lastSeen: 0,
+        shown: 2,
+        firstTry: 1,
+        last: 0.5,
+      }
+    }
+    const mix = buildMix(
+      [readCard('Am/C', TODAY), readCard('F', TODAY), readCard('G', later), readCard('Dm', later)],
+      TODAY,
+    )!
+    expect(mix.mix!.phases.map((p) => p.label)).toEqual(['Akor okuma'])
+    expect(countsText(mix.mix!.due)).toBe('2 akor okuma')
+    const lesson = mix.mix!.phases[0].lesson
+    expect(lesson.kind).toBe('reading')
+    // The two due chords, filled up to three with the next one.
+    const asked = buildReading(lesson.reading!, () => 0.5).questions.map((q) => q.read!)
+    expect(asked).toHaveLength(3)
+    expect(asked.find((r) => r.chord!.inversion === 1)?.ask).toBe('symbol')
+  })
+
   it('reads the staff with more due notes', () => {
     const cards = [note(60, 1, TODAY), note(48, 1, TODAY, 'bass'), note(50, 1, TODAY, 'bass')]
     expect(buildMix(cards, TODAY)!.mix!.phases[0].lesson.clef).toBe('bass')
@@ -256,6 +311,7 @@ describe('Günün Karışımı', () => {
       chord: 0,
       scale: 1,
       arpeggio: 0,
+      read: 0,
     })
   })
 })

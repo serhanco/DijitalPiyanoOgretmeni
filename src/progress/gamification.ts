@@ -166,6 +166,8 @@ export interface BadgeContext {
   etudeLevelsDone?: number[]
   /** Days the Günün Deşifresi was played, this lesson included. */
   sightDays?: number
+  /** Akor Okuma Atölyesi levels with every lesson starred, this lesson included. */
+  readingLevelsDone?: number[]
 }
 
 /** The key units with sharps and with flats, as unit ids. */
@@ -425,6 +427,13 @@ export const BADGES: Badge[] = [
     description: 'Etüt Kitaplığı’nın bütün seviyelerini bitir',
     icon: '📚',
     earned: (c) => levelsDone([1, 2, 3, 4, 5, 6, 7, 8], c),
+  },
+  {
+    id: 'chord-eye',
+    title: 'Akor Gözü',
+    description: 'Akor Okuma Atölyesi’nde Çevrimler seviyesini bitir',
+    icon: '👓',
+    earned: (c) => !!c.readingLevelsDone?.includes(3),
   },
   {
     id: 'week-star',

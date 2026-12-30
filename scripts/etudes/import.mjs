@@ -6,8 +6,12 @@
 // is typed by hand. The result is checked bar by bar and against Mutopia's
 // own MIDI file before it is written.
 //
-//   LILYPOND=/path/to/lilypond node scripts/etudes/import.mjs <id> <mutopia ftp dir> [<id> <dir> ...]
+//   LILYPOND=/path/to/lilypond node scripts/etudes/import.mjs <id> <mutopia ftp dir>[#from-to] [<id> <dir> ...]
 //   e.g. node scripts/etudes/import.mjs bach-anh114 BachJS/BWVAnh114/anna-magdalena-04
+//
+// `#from-to` keeps only those bars (counted with the repeats written out, from 1), for a piece whose later
+// part the format cannot hold yet (a tuplet, a key change): the bars kept are checked as usual, and the
+// whole piece is still compared with the MIDI file.
 //
 // Needs LilyPond 2.24 (https://lilypond.org, or LILYPOND pointing at the
 // binary of the release tarball) and network access to www.mutopiaproject.org.
@@ -102,19 +106,30 @@ function walk(dir) {
 
 const headerField = (text, key) => text.match(new RegExp(`\\b${key}\\s*=\\s*"([^"]*)"`))?.[1] ?? null
 
-/** Header facts of the main file; throws unless it is Public Domain. */
+/**
+ * Header facts of the main file (or, when its header has no licence, of the file it includes that does);
+ * throws unless it is Public Domain.
+ */
 function checkLicence(main, files) {
-  const text = readFileSync(main, 'utf8')
-  const licence = headerField(text, 'license') ?? headerField(text, 'copyright')
+  const sources = [main, ...files.filter((f) => f !== main && /\.i?ly$/.test(f))]
+  const texts = sources.map((f) => ({ f, text: readFileSync(f, 'utf8') }))
+  const licenceOf = (text) => headerField(text, 'license') ?? headerField(text, 'copyright')
+  const own = texts.find((t) => licenceOf(t.text)) ?? texts[0]
+  const licence = licenceOf(own.text)
   if (!licence || !/^public domain$/i.test(licence.trim()))
-    throw new Error(`${basename(main)}: licence is "${licence ?? 'not given'}", only Public Domain is imported`)
+    throw new Error(`${basename(own.f)}: licence is "${licence ?? 'not given'}", only Public Domain is imported`)
+  // Every other licence line in the folder must agree.
+  for (const t of texts) {
+    const l = licenceOf(t.text)
+    if (l && !/^public domain$/i.test(l.trim())) throw new Error(`${basename(t.f)}: licence is "${l}"`)
+  }
   const rdf = files.find((f) => f.endsWith('.rdf'))
   if (rdf) {
     const r = readFileSync(rdf, 'utf8')
     const l = r.match(/<mp:licence>([^<]*)<\/mp:licence>/)?.[1]
     if (l && !/public domain/i.test(l)) throw new Error(`${basename(rdf)}: catalogue licence is "${l}"`)
   }
-  const field = (k) => headerField(text, k)
+  const field = (k) => headerField(own.text, k) ?? headerField(texts[0].text, k)
   return {
     title: field('title') ?? field('mutopiatitle'),
     composer: field('mutopiacomposer') ?? field('composer'),
@@ -350,18 +365,20 @@ function staffLanes(voices, barStarts, end, what) {
     return b
   }
   const barEnd = (b) => (b + 1 < bars ? barStarts[b + 1] : end)
-  // Split events at bar lines (notes tied over, rests in two).
+  // Split events at bar lines (notes tied over, rests in two); an excerpt cuts what runs past its last bar.
   const pieces = voices.map((events) =>
     events.flatMap((e) => {
       const out = []
       let at = e.mom
-      let left = e.len
+      const past = e.mom.add(e.len).cmp(end) > 0
+      let left = past ? end.sub(e.mom) : e.len
       while (!left.zero) {
         const b = barOf(at)
         const room = barEnd(b).sub(at)
         const take = left.cmp(room) <= 0 ? left : room
         const last = take.eq(left)
-        const parts = take.eq(e.len) && e.mom.eq(at) ? [{ log: e.log, dots: e.dots, len: e.len }] : splitLength(take)
+        const whole = take.eq(e.len) && e.mom.eq(at) && nominal(e.log, e.dots).eq(e.len)
+        const parts = whole ? [{ log: e.log, dots: e.dots, len: e.len }] : splitLength(take)
         parts.forEach((p, i) => {
           const final = last && i === parts.length - 1
           out.push({
@@ -371,7 +388,7 @@ function staffLanes(voices, barStarts, end, what) {
             log: p.log,
             dots: p.dots,
             bar: b,
-            notes: e.notes.map((n) => ({ ...n, tie: final ? n.tie : true })),
+            notes: e.notes.map((n) => ({ ...n, tie: final ? n.tie && !past : true })),
             slurStart: e.slurStart && out.length === 0,
             slurEnd: e.slurEnd && final,
             staccato: e.staccato && out.length === 0,
@@ -441,36 +458,46 @@ function staffLanes(voices, barStarts, end, what) {
   return { lanes, clef: changes[0]?.clef ?? null }
 }
 
-function convert(lines, id) {
-  const graces = lines.filter((l) => l.type === 'note' && !l.grace.zero).length
-  const main = lines.filter((l) => l.grace.zero)
-  const first = main.find((l) => l.type === 'note')
+/** `range`: the bars to keep, from 1 (both included); null keeps the whole piece. */
+function convert(lines, id, range = null) {
+  const all = lines.filter((l) => l.grace.zero)
+  const first = all.find((l) => l.type === 'note')
   const time = first.time
-  if (main.some((l) => l.type === 'note' && l.time !== time)) throw new Error(`${id}: the time signature changes`)
-  const keys = main.filter((l) => l.type === 'key')
-  const key = keyOf(main)
-  if (keys.some((k) => k.mom.cmp(ZERO) > 0 && keyOf([k]).fifths !== key.fifths))
-    throw new Error(`${id}: the key changes`)
   const [num, den] = time.split('/').map(Number)
   const barLen = new Frac(num, den)
-  const start = main.find((l) => l.mom.zero && (l.type === 'note' || l.type === 'rest'))
+  const start = all.find((l) => l.mom.zero && (l.type === 'note' || l.type === 'rest'))
   // An upbeat (\partial): LilyPond starts the bar at a negative position (older versions: late in the bar).
-  const pickup =
+  const firstPickup =
     !start || start.pos.zero ? ZERO : start.pos.n < 0 ? new Frac(-start.pos.n, start.pos.d) : barLen.sub(start.pos)
-  const end = main
+  const pieceEnd = all
     .filter((l) => ['note', 'rest', 'skip', 'mrest'].includes(l.type))
     .reduce((m, l) => {
       const e = l.mom.add(Frac.parse(l.f[l.type === 'note' ? 6 : 2]))
       return e.cmp(m) > 0 ? e : m
     }, ZERO)
-  const barStarts = [ZERO]
-  for (let at = pickup.zero ? barLen : pickup; at.cmp(end) < 0; at = at.add(barLen)) barStarts.push(at)
+  const pieceStarts = [ZERO]
+  for (let at = firstPickup.zero ? barLen : firstPickup; at.cmp(pieceEnd) < 0; at = at.add(barLen)) pieceStarts.push(at)
+  const [from, to] = range ?? [1, pieceStarts.length]
+  if (from < 1 || to > pieceStarts.length || from > to)
+    throw new Error(`${id}: bars ${from}-${to} asked, the piece has ${pieceStarts.length}`)
+  const cutStart = pieceStarts[from - 1]
+  const end = to < pieceStarts.length ? pieceStarts[to] : pieceEnd
+  const inside = (l) => l.mom.cmp(cutStart) >= 0 && l.mom.cmp(end) < 0
+  const main = all.filter(inside)
+  if (main.some((l) => l.type === 'note' && l.time !== time)) throw new Error(`${id}: the time signature changes`)
+  // The key in force where the bars start, and no other inside them.
+  const keys = all.filter((l) => l.type === 'key')
+  const key = keyOf(keys.filter((k) => k.mom.cmp(cutStart) <= 0).slice(-1))
+  if (keys.some((k) => k.mom.cmp(cutStart) > 0 && k.mom.cmp(end) < 0 && keyOf([k]).fifths !== key.fifths))
+    throw new Error(`${id}: the key changes`)
+  const pickup = from === 1 ? firstPickup : ZERO
+  const barStarts = pieceStarts.slice(from - 1, to)
   // Every note must sit where LilyPond put it in its bar (an upbeat in the middle of a piece would move the bar lines).
   for (const l of main.filter((x) => x.type === 'note')) {
     let b = 0
-    while (b + 1 < barStarts.length && barStarts[b + 1].cmp(l.mom) <= 0) b++
+    while (b + 1 < pieceStarts.length && pieceStarts[b + 1].cmp(l.mom) <= 0) b++
     const pos = l.pos.n < 0 ? barLen.add(l.pos) : l.pos
-    const mine = b === 0 && !pickup.zero ? barLen.sub(pickup).add(l.mom) : l.mom.sub(barStarts[b])
+    const mine = b === 0 && !firstPickup.zero ? barLen.sub(firstPickup).add(l.mom) : l.mom.sub(pieceStarts[b])
     if (!pos.eq(mine)) throw new Error(`${id}: the bar lines move at ${l.mom} (an upbeat inside the piece?)`)
   }
   const staffIds = [...new Set(main.filter((l) => l.staff >= 0).map((l) => l.staff))]
@@ -501,11 +528,12 @@ function convert(lines, id) {
     key: key.name,
     pickup: pickup.value * 4,
     bars: barStarts.length,
+    ...(range && { excerpt: { from, to, of: pieceStarts.length } }),
     ...(bpm && { bpm }),
     staves,
     stats: {
       notes: notes.length,
-      graces,
+      graces: lines.filter((l) => l.type === 'note' && !l.grace.zero && inside(l)).length,
       ornaments: [...new Set(ornaments)],
       fingers: (
         staves
@@ -563,7 +591,8 @@ function emit(id, dir, meta, score) {
     ...rest,
   }
   const text =
-    `// Generated by scripts/etudes/import.mjs from the Mutopia Project (${dir}).\n` +
+    `// Generated by scripts/etudes/import.mjs from the Mutopia Project (${dir}` +
+    `${score.excerpt ? `, bars ${score.excerpt.from}-${score.excerpt.to} of ${score.excerpt.of}` : ''}).\n` +
     `// ${meta.licence}. Do not edit by hand: run the script again.\n\n` +
     `import type { ScoreSource } from '../score'\n\n` +
     `export const score: ScoreSource = ${JSON.stringify(body, null, 2)}\n`
@@ -573,7 +602,11 @@ function emit(id, dir, meta, score) {
   execFileSync('npx', ['prettier', '--write', '--log-level', 'warn', file], { cwd: ROOT, stdio: 'inherit' })
 }
 
-async function importPiece(id, dir) {
+async function importPiece(id, target) {
+  const [dir, bars] = target.split('#')
+  const range = bars ? bars.split('-').map(Number) : null
+  if (range && (range.length !== 2 || range.some((n) => !Number.isInteger(n))))
+    throw new Error(`${target}: write the bars as #from-to`)
   const work = mkdtempSync(join(tmpdir(), 'dpo-etude-'))
   try {
     await download(dir, work)
@@ -586,11 +619,14 @@ async function importPiece(id, dir) {
     for (const f of files.filter((x) => /\.i?ly$/.test(x))) writeFileSync(f, unfoldScores(readFileSync(f, 'utf8')))
     const lines = lilypondEvents(main, work)
     const check = crossCheck([folded, pitchesOf(lines)], files)
-    const score = convert(lines, id)
+    const score = convert(lines, id, range)
     emit(id, dir, meta, score)
     const s = score.stats
+    const which = score.excerpt
+      ? `bars ${score.excerpt.from}-${score.excerpt.to} of ${score.excerpt.of}`
+      : `${score.bars} bars`
     console.log(
-      `${id}: ${score.bars} bars ${score.time.join('/')} ${score.key}, ${s.notes} notes, ${s.fingers} fingered` +
+      `${id}: ${which} ${score.time.join('/')} ${score.key}, ${s.notes} notes, ${s.fingers} fingered` +
         `${s.graces ? `, ${s.graces} grace notes left out` : ''}` +
         `${s.ornaments.length ? `, ornaments not played: ${s.ornaments.join(' ')}` : ''}; ${check}`,
     )
@@ -601,7 +637,7 @@ async function importPiece(id, dir) {
 
 const args = process.argv.slice(2)
 if (!args.length || args.length % 2) {
-  console.error('usage: node scripts/etudes/import.mjs <id> <mutopia ftp dir> [<id> <dir> ...]')
+  console.error('usage: node scripts/etudes/import.mjs <id> <mutopia ftp dir>[#from-to] [<id> <dir> ...]')
   process.exit(1)
 }
 let failed = false

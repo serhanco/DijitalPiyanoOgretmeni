@@ -17,6 +17,7 @@ import { LessonPlayer } from './screens/LessonPlayer'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { isSalonId, salonResult } from './games/salon/salon'
 import { isEtudeId } from './games/etudes/lessons'
+import { isReadingId } from './games/reading/lessons'
 import { ResultsScreen } from './screens/ResultsScreen'
 import { type Reward, useProfile } from './state/profile'
 import { useSettings } from './state/settings'
@@ -34,6 +35,7 @@ import { scheduleReminders } from './notify/reminder'
 const loadGame = () => import('./screens/NoteHunterScreen')
 const SightScreen = lazy(() => import('./screens/SightScreen').then((m) => ({ default: m.SightScreen })))
 const EtudeScreen = lazy(() => import('./screens/EtudeScreen').then((m) => ({ default: m.EtudeScreen })))
+const WorkshopScreen = lazy(() => import('./screens/WorkshopScreen').then((m) => ({ default: m.WorkshopScreen })))
 const FriendsScreen = lazy(() => import('./screens/FriendsScreen').then((m) => ({ default: m.FriendsScreen })))
 const SalonScreen = lazy(() => import('./screens/SalonScreen').then((m) => ({ default: m.SalonScreen })))
 const KeyboardSetupScreen = lazy(() =>
@@ -51,6 +53,7 @@ type Screen =
   | { name: 'salon'; last?: string }
   | { name: 'friends' }
   | { name: 'etudes'; last?: string }
+  | { name: 'workshop'; last?: string }
   | { name: 'sight'; last?: string }
   | { name: 'play'; lesson: NoteLesson; run: number }
   | {
@@ -215,7 +218,9 @@ export default function App() {
             ? { name: 'salon', last: lesson.id }
             : isEtudeId(lesson.id)
               ? { name: 'etudes', last: lesson.id }
-              : { name: 'home', focus: mapNodeOf(lesson) },
+              : isReadingId(lesson.id)
+                ? { name: 'workshop', last: lesson.id }
+                : { name: 'home', focus: mapNodeOf(lesson) },
     )
 
   const place: Place =
@@ -239,11 +244,13 @@ export default function App() {
                       ? 'Oyun Salonu'
                       : screen.name === 'etudes'
                         ? 'Etüt Kitaplığı'
-                        : screen.name === 'sight'
-                          ? 'Deşifre'
-                          : screen.name === 'friends'
-                            ? 'Arkadaşlar'
-                            : 'Harita',
+                        : screen.name === 'workshop'
+                          ? 'Akor Okuma Atölyesi'
+                          : screen.name === 'sight'
+                            ? 'Deşifre'
+                            : screen.name === 'friends'
+                              ? 'Arkadaşlar'
+                              : 'Harita',
           }
 
   return (
@@ -263,6 +270,7 @@ export default function App() {
               onSetup={() => setScreen({ name: 'setup' })}
               onSalon={() => setScreen({ name: 'salon' })}
               onEtudes={() => setScreen({ name: 'etudes' })}
+              onWorkshop={() => setScreen({ name: 'workshop' })}
               onSight={() => setScreen({ name: 'sight' })}
               onFriends={() => setScreen({ name: 'friends' })}
               onPlacement={() => start(placementLesson())}
@@ -288,6 +296,11 @@ export default function App() {
           {screen.name === 'sight' && (
             <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
               <SightScreen onStart={start} onBack={home} last={screen.last} />
+            </Suspense>
+          )}
+          {screen.name === 'workshop' && (
+            <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
+              <WorkshopScreen onStart={start} onBack={home} last={screen.last} />
             </Suspense>
           )}
           {screen.name === 'calibrate' && (
@@ -319,6 +332,7 @@ export default function App() {
               onRetry={() => start(screen.lesson)}
               onHome={backFrom(screen.lesson)}
               onPractice={(notes, clef) => start(buildReviewLesson(clef, notes))}
+              onWorkshop={() => setScreen({ name: 'workshop' })}
             />
           )}
         </div>

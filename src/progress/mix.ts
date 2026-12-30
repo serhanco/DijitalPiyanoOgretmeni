@@ -1,12 +1,15 @@
 // Günün Karışımı: a lesson built every day from the spaced-repetition cards
-// that are due. Up to three phases: a note-reading drill (with a couple of
-// new neighbour notes once the known ones are solid), the due chords, and the
-// due scales or arpeggios. Pure.
+// that are due. Up to four phases: a note-reading drill (with a couple of
+// new neighbour notes once the known ones are solid), the due chords, the
+// due scales or arpeggios, and the chords due to be read again (Akor Okuma
+// Atölyesi). Pure.
 
 import { mergedTopics } from '../games/boss/report'
 import { arpeggioLesson, chordLesson } from '../games/chords/lessons'
 import type { NoteLesson } from '../games/noteHunter/lessons'
 import { avg, type CategoryStat, type SessionSummary, starsFor } from '../games/noteHunter/summary'
+import { readingLesson } from '../games/reading/lessons'
+import { letterSymbol } from '../games/reading/read'
 import { scaleLesson } from '../games/scales/lessons'
 import { chordTarget } from '../music/chords'
 import { type Clef, fitKeyboard, isBlackKey } from '../music/notes'
@@ -26,6 +29,9 @@ export const STRETCH_BOX = 3
 export const MIX_CHORDS = 4
 export const MIX_CHORD_DRAWS = 6
 export const MIX_PATTERNS = 2
+/** Chords read in the reading phase: at most this many due ones, at least this many in all. */
+export const MIX_READS = 6
+export const MIX_MIN_READS = 3
 
 /** The reading range a staff stretches to at most. */
 const STAFF_BOUNDS: Record<Clef, [number, number]> = { treble: [55, 84], bass: [36, 64] }
@@ -54,6 +60,7 @@ const PHASE_LABELS: Record<CardKind, string> = {
   chord: 'Akorlar',
   scale: 'Gamlar',
   arpeggio: 'Arpejler',
+  read: 'Akor okuma',
 }
 
 /** Cards of a kind: the due ones by urgency, then, up to `min`, the others by urgency. */
@@ -154,10 +161,44 @@ function patternPhase(cards: Card[], today: string): MixPhase | null {
   }
 }
 
+/** The chords due to be read again: each one written again on its staff, its inversion asked by its symbol. */
+function readPhase(cards: Card[], today: string): MixPhase | null {
+  const chosen = pick(
+    cards.filter((c) => c.kind === 'read'),
+    today,
+    MIX_READS,
+    MIX_MIN_READS,
+  )
+  const steps = chosen.flatMap((c) =>
+    c.data.kind === 'read'
+      ? [
+          {
+            ask: [c.data.inversion ? ('symbol' as const) : ('name' as const)],
+            chords: [letterSymbol(c.data)],
+            staff: [c.data.staff],
+            count: 1,
+          },
+        ]
+      : [],
+  )
+  if (!steps.length) return null
+  return {
+    label: PHASE_LABELS.read,
+    kind: 'read',
+    lesson: readingLesson('mix-reading', 'Akor Okuma', 'Tekrar zamanı gelen akorlar: portede oku', {
+      cards: [],
+      steps,
+      shuffle: true,
+    }),
+  }
+}
+
 /** Today's mix from the cards, or null when nothing is due. */
 export function buildMix(cards: Card[], today: string): NoteLesson | null {
   const notes = notePhase(cards, today)
-  const phases = [notes?.phase, chordPhase(cards, today), patternPhase(cards, today)].filter((p): p is MixPhase => !!p)
+  const phases = [notes?.phase, chordPhase(cards, today), patternPhase(cards, today), readPhase(cards, today)].filter(
+    (p): p is MixPhase => !!p,
+  )
   if (!phases.length) return null
   const spec: MixSpec = { phases, due: dueCounts(cards, today), stretch: notes?.stretch ?? [] }
   return {

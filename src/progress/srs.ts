@@ -8,7 +8,16 @@ import { type ArpeggioPart, arpeggioTitle } from '../games/chords/arpeggio'
 import { CHORD_KINDS, type NoteLesson, PATTERN_KINDS } from '../games/noteHunter/lessons'
 import type { SessionSummary } from '../games/noteHunter/summary'
 import { partTitle, type ScalePart } from '../games/scales/steps'
-import { type ChordHands, type ChordQuality, type ChordTarget, chordTitle, type Inversion } from '../music/chords'
+import { type ReadStaff, READ_STAFF_NAMES } from '../games/reading/voicing'
+import {
+  type ChordHands,
+  chordName,
+  type ChordQuality,
+  type ChordTarget,
+  chordTitle,
+  INVERSION_LABELS,
+  type Inversion,
+} from '../music/chords'
 import { type Clef, CLEF_NAMES, solfegeName } from '../music/notes'
 import type { Tonic } from '../music/scales'
 
@@ -22,13 +31,15 @@ export const DEMOTE_BELOW = 0.6
 /** Boxes 4 and 5: the card is known well. */
 export const MASTERED_BOX = 4
 
-export type CardKind = 'note' | 'chord' | 'scale' | 'arpeggio'
+export type CardKind = 'note' | 'chord' | 'scale' | 'arpeggio' | 'read'
 
 export type CardData =
   | { kind: 'note'; clef: Clef; midi: number }
   | { kind: 'chord'; root: Tonic; quality: ChordQuality; inversion: Inversion; hands: ChordHands }
   | { kind: 'scale'; part: ScalePart }
   | { kind: 'arpeggio'; part: ArpeggioPart }
+  /** Akor Okuma Atölyesi: a chord read (not played) on a staff. */
+  | { kind: 'read'; root: Tonic; quality: ChordQuality; inversion: Inversion; staff: ReadStaff }
 
 /** How one card went in one lesson. */
 export interface CardResult {
@@ -77,11 +88,16 @@ export const chordKey = (c: { root: Tonic; quality: ChordQuality; inversion: Inv
   `chord:${tonicKey(c.root)}:${c.quality}:${c.inversion}:${c.hands}`
 export const scaleKey = (p: ScalePart) => `scale:${p.tonic}:${p.type}:${p.hands}:${p.octaves ?? 1}`
 export const arpeggioKey = (p: ArpeggioPart) => `arp:${p.root}:${p.quality}:${p.hands}:${p.octaves ?? 1}`
+export const readKey = (c: { root: Tonic; quality: ChordQuality; inversion: Inversion; staff: ReadStaff }) =>
+  `read:${tonicKey(c.root)}:${c.quality}:${c.inversion}:${c.staff}`
 
 const CHORD_HANDS_TEXT: Record<ChordHands, string> = { right: '', left: ' · sol el', both: ' · iki el' }
 
 export const noteLabel = (clef: Clef, midi: number) => `${solfegeName(midi)} (${CLEF_NAMES[clef]})`
 export const chordLabel = (t: ChordTarget) => `${chordTitle(t, t.inversion > 0)}${CHORD_HANDS_TEXT[t.hands]}`
+/** "Okuma: Do Majör · 1. çevrim · sol anahtarı". */
+export const readLabel = (c: { root: Tonic; quality: ChordQuality; inversion: Inversion; staff: ReadStaff }) =>
+  `Okuma: ${chordName(c.root, c.quality)} · ${INVERSION_LABELS[c.inversion]} · ${READ_STAFF_NAMES[c.staff]}`
 
 /** Day key `days` after `day`. */
 export function addDays(day: string, days: number): string {
@@ -181,7 +197,8 @@ function partResults<P>(
  * The cards a finished lesson played and how each went: notes of reading
  * lessons (per staff), chords of chord lessons (not the ear ones, where the
  * chord is heard, not played from its name), scales and arpeggios part by
- * part. Lessons made of other lessons (boss, mix) carry theirs in `cards`.
+ * part, the chords of the Akor Okuma Atölyesi. Lessons made of other lessons
+ * (boss, mix) carry theirs in `cards`.
  */
 export function cardResults(lesson: NoteLesson, summary: SessionSummary): CardResult[] {
   if (summary.cards) return summary.cards
@@ -210,6 +227,8 @@ export function cardResults(lesson: NoteLesson, summary: SessionSummary): CardRe
       label: partTitle(part),
       data: { kind: 'scale', part },
     }))
+  // Akor okuma: every chord read, per staff (the bars of pieces and questions about one note are left out).
+  if (kind === 'reading') return summary.reading?.cards ?? []
   if ((kind === 'arpeggio' || kind === 'surf') && lesson.arpeggios)
     return partResults(summary, lesson.arpeggios, (part) => ({
       key: arpeggioKey(part),
@@ -244,12 +263,18 @@ export function byUrgency(a: Card, b: Card): number {
 export type DueCounts = Record<CardKind, number>
 
 export function dueCounts(cards: Card[], today: string): DueCounts {
-  const counts: DueCounts = { note: 0, chord: 0, scale: 0, arpeggio: 0 }
+  const counts: DueCounts = { note: 0, chord: 0, scale: 0, arpeggio: 0, read: 0 }
   for (const c of cards) if (isDue(c, today)) counts[c.kind]++
   return counts
 }
 
-const COUNT_WORDS: Record<CardKind, string> = { note: 'nota', chord: 'akor', scale: 'gam', arpeggio: 'arpej' }
+const COUNT_WORDS: Record<CardKind, string> = {
+  note: 'nota',
+  chord: 'akor',
+  scale: 'gam',
+  arpeggio: 'arpej',
+  read: 'akor okuma',
+}
 
 /** "5 nota, 3 akor, 1 gam". */
 export function countsText(counts: DueCounts): string {

@@ -9,7 +9,10 @@ import { type KeyMark, PianoKeyboard } from '../components/PianoKeyboard'
 import { TheoryArt } from '../components/TheoryArt'
 import type { NoteLesson } from '../games/noteHunter/lessons'
 import type { SessionSummary } from '../games/noteHunter/summary'
+import { buildReading } from '../games/reading/build'
+import { summarizeReading } from '../games/reading/report'
 import { QuizSession, summarizeQuiz } from '../games/theory/quiz'
+import { readingSpeed } from '../progress/history'
 import { subscribe } from '../input/inputBus'
 import { pitchClass, solfegeName } from '../music/notes'
 import { useSettings } from '../state/settings'
@@ -17,7 +20,12 @@ import { useSettings } from '../state/settings'
 // The treble clef in the staff pictures is a Bravura glyph; VexFlow registers the font.
 void import('vexflow/bravura').then(() => document.fonts?.load('30px Bravura')).catch(() => undefined)
 
+/** The clock the reading time is measured with (input events use the same one). */
+const clock = () => performance.now()
+
 const NEXT_PAUSE_MS = 700
+/** Akor okuma: the chord sounds once read; the next question waits for it (within these bounds). */
+const READ_PAUSE_MS: [number, number] = [1100, 2400]
 /** Light the right key after this many wrong presses on a key question. */
 const HINT_AFTER = 2
 
@@ -35,6 +43,8 @@ export interface TheoryState {
   /** Key questions: the pitch class to press; choice questions: the right option's index. */
   answer: number | null
   type: 'choice' | 'key' | null
+  /** The question on screen was answered (the next one follows after a pause). */
+  solved: boolean
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -47,7 +57,9 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
-  const spec = lesson.theory!
+  // Akor okuma lessons write a new quiz each time they are played.
+  const reading = !!lesson.reading
+  const spec = useMemo(() => (lesson.reading ? buildReading(lesson.reading) : lesson.theory!), [lesson])
   const { showKeyLabels, narration } = useSettings()
   const quiz = useMemo(() => new QuizSession(spec), [spec])
   // Options in a fresh order each time, so the right answer is not always in the same place.
@@ -56,7 +68,7 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
     [spec],
   )
   const [card, setCard] = useState(0)
-  const [phase, setPhase] = useState<'cards' | 'quiz'>('cards')
+  const [phase, setPhase] = useState<'cards' | 'quiz'>(spec.cards.length ? 'cards' : 'quiz')
   const [question, setQuestion] = useState(0)
   const [wrong, setWrong] = useState<number[]>([])
   const [solved, setSolved] = useState(false)
@@ -68,8 +80,26 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
     onFinishRef.current = onFinish
   })
 
+  // The reading time of the last reading lessons, for the report's comparison.
+  const previous = useRef<number | null>(null)
+  useEffect(() => {
+    if (!reading) return
+    readingSpeed()
+      .then((ms) => {
+        previous.current = ms
+      })
+      .catch(() => undefined)
+  }, [reading])
+  const report = () =>
+    reading ? summarizeReading(spec, quiz.records, previous.current) : summarizeQuiz(spec, quiz.records)
+
   const q = spec.questions[question]
   const steps = spec.cards.length + spec.questions.length
+
+  // A question is on screen from here: its first answer is timed (the reading time).
+  useEffect(() => {
+    if (phase === 'quiz') quiz.open(clock())
+  }, [phase, question, quiz])
   const done = phase === 'cards' ? card : spec.cards.length + question + (solved ? 1 : 0)
 
   useEffect(() => {
@@ -79,9 +109,10 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
       question,
       answer: phase === 'quiz' ? (q.type === 'choice' ? q.answer : q.pitchClass) : null,
       type: phase === 'quiz' ? q.type : null,
+      solved,
     }
     ;(window as unknown as { __dpoTheory?: TheoryState }).__dpoTheory = state
-  }, [phase, card, question, q])
+  }, [phase, card, question, q, solved])
 
   useEffect(() => {
     if (mood.mood === 'idle') return
@@ -98,11 +129,13 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
     [],
   )
 
-  /** The "Dinle" button of a card or question with a sound (ear lessons). */
+  /** The "Dinle" button of a card or question with a sound (ear lessons). Returns how long it plays. */
   const listen = (parts: SoundPart[]) => {
     void initPiano().catch(() => undefined)
     stopSound.current?.()
-    stopSound.current = playParts(parts).cancel
+    const played = playParts(parts)
+    stopSound.current = played.cancel
+    return played.ms
   }
   // A question with a sound plays it as it opens (the tap that opened it unlocked the audio).
   const questionSound = phase === 'quiz' ? spec.questions[question].sound : undefined
@@ -121,28 +154,34 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
   useEffect(() => {
     if (narration) speak(spoken)
   }, [narration, spoken])
-  useFinishRequest(() => onFinishRef.current(summarizeQuiz(spec, quiz.records)))
+  useFinishRequest(() => onFinishRef.current(report()))
 
   const answered = (result: ReturnType<QuizSession['choose']>, value: number) => {
     if (result === 'correct') {
       setSolved(true)
       sfx.correct()
       setMood((m) => ({ mood: 'happy', pulse: m.pulse + 1 }))
+      // Akor okuma: the chord just read sounds (a broken one as written, then gathered).
+      const ms = q.solvedSound ? listen(q.solvedSound) : 0
+      const pause = reading ? Math.min(READ_PAUSE_MS[1], Math.max(READ_PAUSE_MS[0], ms + 200)) : NEXT_PAUSE_MS
       timers.current.push(
         window.setTimeout(() => {
           if (quiz.done) {
-            onFinishRef.current(summarizeQuiz(spec, quiz.records))
+            onFinishRef.current(report())
             return
           }
           setQuestion(quiz.position)
           setWrong([])
           setSolved(false)
-        }, NEXT_PAUSE_MS),
+        }, pause),
       )
     } else if (result === 'wrong') {
       setWrong((w) => [...w, value])
       sfx.wrong()
       setMood((m) => ({ mood: 'sad', pulse: m.pulse + 1 }))
+      // The chord the wrong option names, to hear how it differs.
+      const heard = q.type === 'choice' ? q.optionSounds?.[value] : null
+      if (heard) listen(heard)
     }
   }
   const answeredRef = useRef(answered)
@@ -155,14 +194,14 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
     () =>
       subscribe((e) => {
         if (e.type !== 'on' || phase !== 'quiz' || solved) return
-        answeredRef.current(quiz.press(e.midi), e.midi)
+        answeredRef.current(quiz.press(e.midi, clock()), e.midi)
       }),
     [quiz, phase, solved],
   )
 
   const choose = (option: number) => {
     if (solved || wrong.includes(option)) return
-    answered(quiz.choose(option), option)
+    answered(quiz.choose(option, clock()), option)
   }
 
   const marks: Partial<Record<number, KeyMark>> = {}
@@ -192,7 +231,7 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
       {phase === 'cards' ? (
         <section className="theory-card" key={`c${card}`} data-card={card}>
           <div className="prompt-row">
-            <Mascot mood={card === 0 ? 'happy' : 'think'} size={64} />
+            <Mascot mood={card === 0 ? 'happy' : 'think'} size={64} outfit={reading ? 'reader' : undefined} />
             <h2>{c.title}</h2>
             {canSpeak() && (
               <button className="icon-btn speak-btn" onClick={() => speak(spoken)} aria-label="Sesli oku">
@@ -200,7 +239,7 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
               </button>
             )}
           </div>
-          {c.art && <TheoryArt art={c.art} />}
+          {c.art && <TheoryArt art={c.art} gather="loop" />}
           {c.sound && (
             <button className="btn btn-secondary listen-btn" onClick={() => listen(c.sound!)}>
               🔊 Dinle
@@ -224,7 +263,7 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
       ) : (
         <section className="theory-quiz" key={`q${question}`} data-question={question} data-type={q.type}>
           <div className="prompt-row">
-            <Mascot mood={mood.mood} pulse={mood.pulse} size={64} />
+            <Mascot mood={mood.mood} pulse={mood.pulse} size={64} outfit={reading ? 'reader' : undefined} />
             <p className="prompt">{q.prompt}</p>
             {canSpeak() && (
               <button className="icon-btn speak-btn" onClick={() => speak(spoken)} aria-label="Sesli oku">
@@ -232,23 +271,25 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
               </button>
             )}
           </div>
-          {q.art && <TheoryArt art={q.art} />}
+          {q.art && <TheoryArt art={q.art} gather={solved} />}
           {q.sound && (
             <button className="btn btn-secondary listen-btn" onClick={() => listen(q.sound!)}>
               🔊 Tekrar dinle
             </button>
           )}
           {q.type === 'choice' && (
-            <div className="quiz-options">
-              {orders[question].map((i) => (
+            <div className={`quiz-options ${q.optionArt ? 'pictures' : ''}`}>
+              {orders[question].map((i, k) => (
                 <button
                   key={i}
                   data-option={i}
                   className={`quiz-option ${solved && i === q.answer ? 'right' : wrong.includes(i) ? 'wrong' : ''}`}
                   disabled={wrong.includes(i)}
                   onClick={() => choose(i)}
+                  // A picture's name would give the answer away: the options are read by their place.
+                  aria-label={q.optionArt ? `${k + 1}. seçenek` : undefined}
                 >
-                  {q.options[i]}
+                  {q.optionArt ? <TheoryArt art={q.optionArt[i]} /> : q.options[i]}
                 </button>
               ))}
             </div>

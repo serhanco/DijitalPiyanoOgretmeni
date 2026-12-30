@@ -1,3 +1,4 @@
+import type { ReadingSpec } from '../reading/spec'
 import type { PiecePart } from '../keys/piece'
 import { type Clef, parseNote, whiteKeysBetween } from '../../music/notes'
 import type { RhythmValue } from '../../rhythm/rhythm'
@@ -62,6 +63,7 @@ export type LessonKind =
   | 'placement'
   | 'touch'
   | 'dragon'
+  | 'reading'
 
 /** Kinds played against a metronome. */
 export const BEAT_KINDS: LessonKind[] = ['rhythm', 'dino', 'drum', 'ladder', 'surf']
@@ -92,6 +94,7 @@ export const PATTERN_KINDS: LessonKind[] = [
   'placement',
   'touch',
   'dragon',
+  'reading',
 ]
 
 /** Chord kinds: judged per chord, reported with the chord card. */
@@ -181,6 +184,10 @@ export interface NoteLesson {
   piano?: 'velocity' | 'pedal'
   /** Günün Deşifresi: the level, and whether it is today's piece (its level moves) or a practice one. */
   sight?: { level: number; daily: boolean }
+  /** Akor Okuma Atölyesi: the cards and the question steps (a new quiz is written each time it is played). */
+  reading?: ReadingSpec
+  /** A short reading lesson inside a unit: it can be skipped, like the ones that need a real piano. */
+  bridge?: boolean
 }
 
 export interface Melody {

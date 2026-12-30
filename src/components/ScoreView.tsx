@@ -48,6 +48,8 @@ interface Props {
   version: string
   /** Draw every bar of `bars` on the line (up to four), scaled to fit, instead of as many as fit the box. */
   whole?: boolean
+  /** Akor okuma: a chord name written above bars (by bar, in the score's numbering). */
+  labels?: Record<number, string>
 }
 
 const COLORS: Record<ScoreNoteState, string> = {
@@ -64,7 +66,8 @@ const CURRENT_BAR = 'rgba(28, 176, 246, 0.10)'
 const MIN_WIDTH = 360
 const MAX_WIDTH = 1100
 const STAFF_GAP = 100
-const TOP = 24
+const TOP_PLAIN = 24
+const LABEL_COLOR = '#7c4dff'
 /** At most this many bars on a line. */
 const MAX_BARS = 4
 
@@ -110,7 +113,9 @@ interface Drawn {
   lane: string
 }
 
-export function ScoreView({ score, bars, staves, current, stateOf, version, whole = false }: Props) {
+export function ScoreView({ score, bars, staves, current, stateOf, version, whole = false, labels }: Props) {
+  // Room above the staves for the chord names.
+  const TOP = labels ? 44 : TOP_PLAIN
   const ref = useRef<HTMLDivElement>(null)
   const [fontsLoaded, setFontsLoaded] = useState(false)
   const [boxWidth, setWidth] = useState(MIN_WIDTH)
@@ -137,7 +142,7 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [staves.length])
+  }, [staves.length, TOP])
 
   // The line: kept while the current bar is on it and not its last bar; a jump (a repeat) starts a line there.
   const at = Math.max(bars[0], Math.min(bars[1], current))
@@ -209,6 +214,19 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
       ctx.fillRect(x0, top, st[0].getX() + st[0].getWidth() - x0, bottom - top)
       ctx.restore()
     }
+
+    // Chord names above their bars.
+    if (labels)
+      line.forEach((b, i) => {
+        const text = labels[b]
+        if (!text) return
+        const st = barStaves[i][0]
+        ctx.save()
+        ctx.setFont('Nunito Variable, Nunito, sans-serif', 15, 'bold')
+        ctx.setFillStyle(LABEL_COLOR)
+        ctx.fillText(text, (i === 0 ? st.getNoteStartX() : st.getX()) + 6, st.getYForLine(0) - 22)
+        ctx.restore()
+      })
 
     const drawn: Drawn[] = []
     line.forEach((b, i) => {
@@ -373,7 +391,7 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
     }
     // `version` stands for the states `stateOf` reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [score, lineKey, staves.join(','), at, version, fontsLoaded, boxWidth, bars[1]])
+  }, [score, lineKey, staves.join(','), at, version, fontsLoaded, boxWidth, bars[1], labels])
 
   return <div className="staff score-view" ref={ref} data-bars={lineKey} data-current={at} />
 }

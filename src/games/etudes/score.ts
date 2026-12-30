@@ -28,6 +28,8 @@ export interface ScoreSource {
   /** Length of an upbeat bar in quarter beats (0 when the piece starts on the downbeat). */
   pickup: number
   bars: number
+  /** Only these bars of the piece were imported (from 1, repeats written out; `of` = the piece's bars). */
+  excerpt?: { from: number; to: number; of: number }
   /** The tempo written in the source, quarter notes per minute. */
   bpm?: number
   /** Upper staff first; each voice is a list of bar strings. */

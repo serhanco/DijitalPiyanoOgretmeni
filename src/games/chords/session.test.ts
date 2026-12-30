@@ -147,7 +147,7 @@ describe('chord report', () => {
 
 describe('chord lessons', () => {
   it('draws chords at random without the same chord twice in a row', () => {
-    const lesson = CHORD_LESSONS[0]
+    const lesson = CHORD_LESSONS.find((l) => l.id === 'chord-major')!
     const seq = chordSequence(lesson.chords!, () => 0.1)
     expect(seq).toHaveLength(12)
     let r = 0
