@@ -436,6 +436,13 @@ export const BADGES: Badge[] = [
     earned: (c) => !!c.readingLevelsDone?.includes(3),
   },
   {
+    id: 'pattern-hunter',
+    title: 'Kalıp Avcısı',
+    description: 'Akor Okuma Atölyesi’nde Eşlik Kalıpları seviyesini bitir',
+    icon: '🎯',
+    earned: (c) => !!c.readingLevelsDone?.includes(5),
+  },
+  {
     id: 'week-star',
     title: 'Haftanın Yıldızı',
     description: 'Bir haftalık meydan okumayı tamamla',

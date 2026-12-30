@@ -21,6 +21,8 @@ export interface ScoreSource {
   source: string | null
   typesetter: string | null
   licence: 'Public Domain'
+  /** How the notes were moved from a source that was not a piano score (`import.mjs` @adaptation). */
+  adapted?: string
   /** Time signature, e.g. [3, 4]. */
   time: [number, number]
   /** Key signature: "G", "Bb", "Gm". */

@@ -30,6 +30,14 @@ export const ASK_LABELS: Record<Ask, string> = {
   bass: 'En alttaki nota',
   direction: 'Arpejin yönü',
   count: 'Notaları saymak',
+  pattern: 'Eşlik kalıbını tanımak',
+  degree: 'Derece (I, IV, V…)',
+  key: 'Donanım ve ton',
+  progression: 'Akor ilerlemesi',
+  cadence: 'Kadans',
+  missing: 'Eksik halka',
+  find: 'Eserde bulmak',
+  pedal: 'Org noktası',
 }
 
 const QUALITY_WORDS: Partial<Record<ChordQuality, string>> = { major: 'Majör', minor: 'Minör', dim: 'Eksik' }
@@ -94,6 +102,18 @@ export function sharingTwo(c: ReadChord): ReadChord[] {
   return out
 }
 
+/** The triad a seventh chord is built on. */
+const TRIAD_UNDER: Record<ChordQuality, ChordQuality> = {
+  major: 'major',
+  minor: 'minor',
+  dim: 'dim',
+  dom7: 'major',
+  maj7: 'major',
+  min7: 'minor',
+  dim7: 'dim',
+  hdim7: 'dim',
+}
+
 /** Chords to fill the options with when the rules give too few. */
 const COMMON = ['C', 'F', 'G', 'Am', 'Dm', 'Em', 'D', 'A', 'E', 'Bb', 'Cm', 'Gm', 'Fm', 'Bm']
 const commonChord = (s: string): ReadChord => {
@@ -137,6 +157,8 @@ export function wrongChords(
     return out.slice(0, count)
   }
   if (c.inversion) add(bassAsRoot(c), 'bass')
+  // A seventh chord: the triad under it first (the fourth note overlooked).
+  if (chordTones(c.root, c.quality, 4).length === 4) add({ ...c, quality: TRIAD_UNDER[c.quality], inversion: 0 }, 'triad')
   add(otherColour(c), 'colour')
   for (const s of shuffleWith(sharingTwo(c), random)) add(s, 'shared')
   for (const s of shuffleWith(COMMON, random)) add(commonChord(s))
@@ -184,6 +206,8 @@ function rootHow(v: Voicing): string {
   const root = noteName(v.chord.root)
   if (v.broken) return `Notaları topla ve kardan adama diz (${names(rootPosition(v.chord))}): kök ${root}.`
   if (v.staff === 'grand') return `Sağ eldeki notaları kardan adama diz: kök ${root}.`
+  if (v.chord.inversion && rootPosition(v.chord).length === 4)
+    return `Yan yana iki notaya (ikiliye) bak: üstteki nota kök: ${root}.`
   return v.chord.inversion
     ? `Boşluğun (dörtlünün) hemen üstündeki nota kök: ${root}.`
     : `Kök durumda kök en alttaki notadır: ${root}.`
@@ -272,9 +296,36 @@ export function inversionQuestion(v: Voicing): ChoiceQuestion {
   }
 }
 
-/** "Majör mü, minör mü?" (and "eksik mi?" when the lesson has diminished chords). */
+/** The colours of the seventh chords, as options, and how each is built. */
+const SEVENTH_WORDS: Partial<Record<ChordQuality, { word: string; how: string }>> = {
+  dom7: { word: 'Dominant 7', how: 'majör üçlü ve kökten 10 yarım ses yukarıda küçük yedili' },
+  maj7: { word: 'Majör 7', how: 'majör üçlü ve kökün yarım ses altında (kökten 11 yarım ses) büyük yedili' },
+  min7: { word: 'Minör 7', how: 'minör üçlü ve küçük yedili' },
+  dim7: { word: 'Eksik 7', how: 'eksik üçlü ve kökten 9 yarım ses yukarıda eksik yedili' },
+  hdim7: { word: 'Yarım Eksik 7', how: 'eksik üçlü ve küçük yedili' },
+}
+
+/** "Majör mü, minör mü?" (and "eksik mi?" when the lesson has diminished chords); the colour of a seventh chord. */
 export function qualityQuestion(v: Voicing, withDim = false): ChoiceQuestion {
   const quality = v.chord.quality
+  const seventh = SEVENTH_WORDS[quality]
+  if (seventh) {
+    const words = (withDim ? ['dom7', 'maj7', 'min7', 'dim7', 'hdim7'] : ['dom7', 'maj7', 'min7']).map(
+      (q) => SEVENTH_WORDS[q as ChordQuality]!.word,
+    )
+    const tones = rootPosition(v.chord)
+    return {
+      type: 'choice',
+      topic: 'quality',
+      prompt: 'Bu yedili akorun rengi ne?',
+      art: art(v),
+      options: [seventh.word, ...words.filter((w) => w !== seventh.word).slice(0, withDim ? 3 : 2)],
+      answer: 0,
+      explain: `Kardan adama diz: ${names(tones)}. ${seventh.how}: ${readName(v.chord)} (${seventh.word.toLowerCase()}).`,
+      read: { ...meta(v, 'quality'), traps: { 1: 'colour', 2: 'colour', 3: 'colour' } },
+      solvedSound: voicingSound(v),
+    }
+  }
   const words = withDim ? ['Majör', 'Minör', 'Eksik'] : ['Majör', 'Minör']
   const right = QUALITY_WORDS[quality] ?? 'Majör'
   const tones = rootPosition(v.chord)

@@ -13,6 +13,10 @@
 // part the format cannot hold yet (a tuplet, a key change): the bars kept are checked as usual, and the
 // whole piece is still compared with the MIDI file.
 //
+// `@<adaptation>` after the folder (see ADAPTATIONS) moves the notes of a source that is not a piano score,
+// once they have been checked against the MIDI file as written: e.g. BWV 999, which Mutopia has only for
+// guitar, back to the lute original's C minor on the piano's two staves.
+//
 // Needs LilyPond 2.24 (https://lilypond.org, or LILYPOND pointing at the
 // binary of the release tarball) and network access to www.mutopiaproject.org.
 // Downloads go to a temporary folder that is removed afterwards.
@@ -160,6 +164,26 @@ function unfoldScores(text) {
     }
     out += text.slice(i, at) + ' \\unfoldRepeats '
     i = at
+  }
+}
+
+/** convert-ly next to the LilyPond binary (the release tarball has both), else on the PATH. */
+const CONVERT_LY = LILYPOND.includes('/') ? join(dirname(LILYPOND), 'convert-ly') : 'convert-ly'
+
+/**
+ * Brings sources written for an older LilyPond up to date in place (`convert-ly -e`), the main file and the
+ * files it includes; a file without its own `\version` is read as the main file's version.
+ */
+function modernize(main, files) {
+  const version = readFileSync(main, 'utf8').match(/\\version\s*"([\d.]+)"/)?.[1]
+  for (const f of files.filter((x) => /\.i?ly$/.test(x))) {
+    const own = /\\version\s*"/.test(readFileSync(f, 'utf8'))
+    if (!own && !version) continue
+    try {
+      execFileSync(CONVERT_LY, ['-e', ...(own ? [] : ['-f', version]), f], { stdio: ['ignore', 'pipe', 'pipe'] })
+    } catch (e) {
+      throw new Error(`convert-ly failed on ${basename(f)}:\n${e.stderr ?? e.message}`)
+    }
   }
 }
 
@@ -582,6 +606,90 @@ function crossCheck(readings, files) {
   )
 }
 
+// ---- Adaptations -------------------------------------------------------------
+
+/**
+ * Sources that are not piano scores, moved by rule after the MIDI check: `transpose` letter steps and
+ * semitones (every note and the key), `split` one staff's two voices onto two staves (the higher voice to
+ * the treble staff). `note` is written into the data file.
+ */
+const ADAPTATIONS = {
+  'piano-c-minor': {
+    transpose: { steps: -1, semitones: -2 },
+    split: true,
+    note: 'Gitar dizgisinden (Re minör) Bach’ın lavta özgünündeki Do minöre taşındı; üst ses sağ ele, bas sol ele.',
+  },
+}
+
+const NATURAL = [0, 2, 4, 5, 7, 9, 11]
+/** Key signature steps in the order sharps (F C G D A E B) and flats (B E A D G C F) are written. */
+const SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6]
+const FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3]
+
+/** A LilyPond alteration ("1/2", "-1", "0") from semitones. */
+const altText = (semis) => (semis === 0 ? '0' : Number.isInteger(semis / 2) ? `${semis / 2}` : `${semis}/2`)
+
+function transposeLine(l, { steps, semitones }) {
+  if (l.type === 'note') {
+    const [midi, oct, name, , ...rest] = l.f
+    const index = +oct * 7 + +name + steps
+    const octave = Math.floor(index / 7)
+    const step = ((index % 7) + 7) % 7
+    const pitch = +midi + semitones
+    const natural = 60 + octave * 12 + NATURAL[step]
+    const alt = pitch - natural
+    if (Math.abs(alt) > 2) throw new Error(`cannot spell ${pitch} on step ${step}`)
+    return { ...l, f: [`${pitch}`, `${octave}`, `${step}`, altText(alt), ...rest] }
+  }
+  if (l.type === 'key') {
+    // The tonic moves by the interval; the signature by the fifths it spans (a major second down: two flats more).
+    const [name, alt, alist] = l.f
+    const pairs = alist
+      .split(' ')
+      .filter(Boolean)
+      .map((x) => x.split(':'))
+    const fifths = pairs.filter(([, a]) => a === '1/2').length - pairs.filter(([, a]) => a === '-1/2').length
+    const step = (((+name + steps) % 7) + 7) % 7
+    const tonicSemis = NATURAL[+name] + Frac.parse(alt).value * 2 + semitones
+    const tonicAlt = ((((tonicSemis - NATURAL[step]) % 12) + 18) % 12) - 6
+    // Each semitone up is seven fifths up: a major second down (−2) is two fifths down.
+    const turn = (((semitones * 7) % 12) + 12) % 12
+    const newFifths = fifths + (turn > 6 ? turn - 12 : turn)
+    const order = newFifths >= 0 ? SHARP_ORDER : FLAT_ORDER
+    const list = order.slice(0, Math.abs(newFifths)).map((x) => `${x}:${newFifths >= 0 ? '1/2' : '-1/2'}`)
+    return { ...l, f: [`${step}`, altText(tonicAlt), list.join(' '), ...l.f.slice(3)] }
+  }
+  return l
+}
+
+/** One staff's two voices on two staves: the voice with the higher notes on the treble staff. */
+function splitVoices(lines) {
+  const voices = [...new Set(lines.filter((l) => l.type === 'note').map((l) => l.voice))]
+  if (voices.length !== 2) throw new Error(`split: ${voices.length} voices, two are needed`)
+  const mean = (v) => {
+    const ps = lines.filter((l) => l.type === 'note' && l.voice === v).map((l) => +l.f[0])
+    return ps.reduce((a, b) => a + b, 0) / ps.length
+  }
+  const [upper, lower] = mean(voices[0]) >= mean(voices[1]) ? voices : [voices[1], voices[0]]
+  const out = []
+  for (const l of lines) {
+    if (l.staff < 0) out.push(l)
+    else if (l.voice === upper) out.push({ ...l, staff: 0, clef: 'clefs.G' })
+    else if (l.voice === lower) out.push({ ...l, staff: 1, clef: 'clefs.F' })
+    // Staff-wide events (key, time) go to both staves.
+    else out.push({ ...l, staff: 0, clef: 'clefs.G' }, { ...l, staff: 1, clef: 'clefs.F' })
+  }
+  return out
+}
+
+function adapt(lines, name) {
+  const a = ADAPTATIONS[name]
+  if (!a) throw new Error(`unknown adaptation @${name}`)
+  let out = a.transpose ? lines.map((l) => transposeLine(l, a.transpose)) : lines
+  if (a.split) out = splitVoices(out)
+  return out
+}
+
 function emit(id, dir, meta, score) {
   const { stats: _stats, ...rest } = score
   const body = {
@@ -603,7 +711,8 @@ function emit(id, dir, meta, score) {
 }
 
 async function importPiece(id, target) {
-  const [dir, bars] = target.split('#')
+  const [place, adaptation] = target.split('@')
+  const [dir, bars] = place.split('#')
   const range = bars ? bars.split('-').map(Number) : null
   if (range && (range.length !== 2 || range.some((n) => !Number.isInteger(n))))
     throw new Error(`${target}: write the bars as #from-to`)
@@ -615,12 +724,13 @@ async function importPiece(id, target) {
     const main = sources.find((f) => /\\score\b/.test(readFileSync(f, 'utf8'))) ?? sources[0]
     if (!main) throw new Error(`${dir}: no .ly file`)
     const meta = checkLicence(main, files)
+    modernize(main, files)
     const folded = pitchesOf(lilypondEvents(main, work))
     for (const f of files.filter((x) => /\.i?ly$/.test(x))) writeFileSync(f, unfoldScores(readFileSync(f, 'utf8')))
     const lines = lilypondEvents(main, work)
     const check = crossCheck([folded, pitchesOf(lines)], files)
-    const score = convert(lines, id, range)
-    emit(id, dir, meta, score)
+    const score = convert(adaptation ? adapt(lines, adaptation) : lines, id, range)
+    emit(id, dir, { ...meta, ...(adaptation && { adapted: ADAPTATIONS[adaptation].note }) }, score)
     const s = score.stats
     const which = score.excerpt
       ? `bars ${score.excerpt.from}-${score.excerpt.to} of ${score.excerpt.of}`

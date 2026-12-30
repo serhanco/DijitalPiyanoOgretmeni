@@ -3,6 +3,7 @@
 // check every answer key against the notes shown.
 
 import type { SpelledNote } from '../../music/scales'
+import type { PatternId } from './patterns'
 import type { ReadChord } from './read'
 import type { ReadStaff } from './voicing'
 
@@ -32,9 +33,25 @@ export type Ask =
   | 'direction'
   /** How many different note names a bar has. */
   | 'count'
+  /** Which accompaniment pattern: blok, Alberti, um-pa-pa… */
+  | 'pattern'
+  /** The chord's degree in the key: I, ii, V7… */
+  | 'degree'
+  /** The key a signature (and the last chord) gives. */
+  | 'key'
+  /** Which named progression four bars make. */
+  | 'progression'
+  /** How a phrase ends: tam, yarım, plagal, aldatıcı kadans. */
+  | 'cadence'
+  /** The chord of an empty bar in a named progression. */
+  | 'missing'
+  /** Which bar holds the chord named. */
+  | 'find'
+  /** The bass held under a pedal point. */
+  | 'pedal'
 
-/** How the chord is written. */
-export type Texture = 'block' | 'broken' | 'piece'
+/** How the chord is written: stacked, broken, in a real piece, in an accompaniment pattern written by rule. */
+export type Texture = 'block' | 'broken' | 'piece' | 'pattern'
 
 /** Why a wrong option is tempting: the report counts the confusions by these. */
 export type Trap =
@@ -48,6 +65,12 @@ export type Trap =
   | 'inversion'
   /** A neighbouring note name. */
   | 'neighbour'
+  /** A seventh chord taken for the triad under it. */
+  | 'triad'
+  /** The relative key: the same signature, the other mode. */
+  | 'relative'
+  /** A degree off by one, or the chord counted from the wrong note. */
+  | 'degree'
 
 export interface ReadMeta {
   ask: Ask
@@ -63,6 +86,12 @@ export interface ReadMeta {
   noCard?: boolean
   /** The piece a bar comes from (score id). */
   piece?: string
+  /** The accompaniment pattern the chord is written in. */
+  pattern?: PatternId
+  /** The key the chord is read in (degree, progression and cadence questions), e.g. "G", "Am". */
+  key?: string
+  /** The numerals of the bars shown (progression, cadence, key, missing link and find questions). */
+  numerals?: string[]
 }
 
 /** A change in reading time worth a word: at least this much, so the two times shown (to a tenth) differ. */

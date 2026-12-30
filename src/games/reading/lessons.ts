@@ -5,61 +5,15 @@
 // (build.ts). The answer keys of the bars taken from real pieces are checked
 // against the score data by the tests.
 
-import { fitKeyboard } from '../../music/notes'
 import type { NoteLesson } from '../noteHunter/lessons'
-import type { ChordArtItem, Illustration, TheoryCard } from '../theory/quiz'
-import type { Excerpt, ReadingSpec, ReadingStep, ReadStep } from './spec'
-import { notesOf, type ReadStaff } from './voicing'
+import { HARMONY_LEVELS } from './harmonyLessons'
+import { art, card, excerpt, readingLesson, score, step } from './kit'
+import type { ReadStaff } from './voicing'
+
+export { readingLesson } from './kit'
 
 export const READING_PREFIX = 'read-'
 export const isReadingId = (id: string) => id.startsWith(READING_PREFIX)
-
-/** Root questions are answered on one octave from middle C ("in any octave"). */
-const KEYBOARD = fitKeyboard([60, 71], { fromDo: true })
-
-export function readingLesson(
-  id: string,
-  title: string,
-  description: string,
-  reading: ReadingSpec,
-  extra: Partial<NoteLesson> = {},
-): NoteLesson {
-  return {
-    id,
-    kind: 'reading',
-    title,
-    description,
-    clef: 'treble',
-    notes: [],
-    length: 0,
-    keyboard: KEYBOARD,
-    reading,
-    ...extra,
-  }
-}
-
-// ---- Building blocks ----------------------------------------------------------------
-
-/** Chords drawn on a card: [notes as text, how they are marked]. */
-function art(staff: ReadStaff, ...items: [string, Partial<ChordArtItem>?][]): Illustration {
-  return {
-    kind: 'chords',
-    staff,
-    items: items.map(([notes, extra]) => ({ notes: notesOf(notes, staff === 'grand'), ...extra })),
-  }
-}
-
-const card = (title: string, text: string, picture?: Illustration): TheoryCard => ({
-  title,
-  text,
-  ...(picture && { art: picture }),
-})
-
-const score = (piece: string, bars: [number, number], more: Partial<Illustration & { kind: 'score' }> = {}) =>
-  ({ kind: 'score', piece, bars, ...more }) as Illustration
-
-const step = (s: ReadStep): ReadingStep => s
-const excerpt = (e: Excerpt): ReadingStep => ({ excerpt: e })
 
 /** Major and minor triads without accidentals, and with a few. */
 const WHITE = ['C', 'F', 'G', 'Am', 'Dm', 'Em']
@@ -701,6 +655,7 @@ export const READING_LEVELS: ReadingLevel[] = [
     text: 'Topla ve üst üste koy: Für Elise, Bach',
     lessons: [L4_1, L4_2, L4_3, L4_4, L4_5, L4_6],
   },
+  ...HARMONY_LEVELS,
 ]
 
 export const READING_LESSONS: NoteLesson[] = READING_LEVELS.flatMap((l) => l.lessons)

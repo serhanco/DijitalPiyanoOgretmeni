@@ -2166,6 +2166,20 @@ button.chip {
 .art-hand {
   max-width: 240px;
 }
+/* A score picture may be wider: four bars of sixteenths need the room. */
+.art.art-score {
+  max-width: 720px;
+}
+/* Split into rows of two bars (a narrow upright screen): the rows share the picture's height. */
+.art.art-rows {
+  --art-max: 40dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.art.art-rows .score-view svg {
+  max-height: calc((var(--art-max) - 30px) / 2);
+}
 .quiz-options {
   display: grid;
   gap: 10px;
