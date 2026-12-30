@@ -15,6 +15,7 @@ import {
   type PostEvent,
   type Shift,
 } from './post'
+import { READING_LEVELS } from './lessons'
 import { POST_DECKS, postDeck, senderOf } from './postDecks'
 import { letterSymbol, noteName, parseSymbol, type ReadChord, readChord, readName, sameChord } from './read'
 
@@ -33,7 +34,7 @@ function checkEnvelope(deckLevel: number, shift: Shift, e: Envelope, where: stri
   }
   expect(m.chord, where).toBeDefined()
   if (m.notes) {
-    const reading = readChord(m.notes)
+    const reading = readChord(m.notes, { sixths: m.sixths })
     expect(reading, `${where}: ${m.notes.map(noteName)}`).not.toBeNull()
     const alike =
       m.texture === 'pattern' || m.texture === 'piece' ? sameKind(reading!, m.chord!) : sameChord(reading!, m.chord!)
@@ -45,8 +46,8 @@ function checkEnvelope(deckLevel: number, shift: Shift, e: Envelope, where: stri
 }
 
 describe('Akor Postası: the post of every level', () => {
-  it('has a deck for each of the eight levels', () => {
-    expect(POST_DECKS.map((d) => d.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  it('has a deck for each level', () => {
+    expect(POST_DECKS.map((d) => d.level)).toEqual(READING_LEVELS.map((l) => l.level))
   })
 
   it('writes boxes with different names, and envelopes the notes bear out', () => {

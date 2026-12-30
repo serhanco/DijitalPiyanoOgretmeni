@@ -61,6 +61,18 @@ export const TRAP_TEXT: Record<Trap, { label: string; tip: string }> = {
     label: 'Majör tonla paralel minörünü karıştırdın',
     tip: 'Aynı donanım iki tonu gösterir. Son akora ve minörün yükselen 7. basamağına (La minörde Sol#) bak.',
   },
+  added: {
+    label: 'Eklenen bir notayı gözden kaçırdın (ya da fazladan saydın)',
+    tip: 'Farklı notaları say: üç nota üç sesli, dört nota 6, 7 ya da add9, beş nota 9’lu akordur. Sonra eklenen notanın kökten uzaklığına bak.',
+  },
+  twin: {
+    label: 'Aynı notaların öteki adını seçtin',
+    tip: 'Aynı notalar iki akor olabilir (Do sus2 ile Sol sus4, Do6 ile La Minör 7). En alttaki notaya bak: kök odur.',
+  },
+  sus: {
+    label: 'sus2 ile sus4’ü karıştırdın',
+    tip: 'Kökten yukarı say: ikinci nota hemen bir adım yukarıdaysa sus2, iki adım (dörtlü) yukarıdaysa sus4. İkisinde de üçlü yoktur.',
+  },
   degree: {
     label: 'Dereceyi bir basamak kaydırdın',
     tip: 'Tonun notasından (I) başlayıp harf harf say: Sol Majörde Sol I, La ii, Si iii, Do IV, Re V.',
@@ -77,7 +89,17 @@ const TEXTURE_NAMES: Record<Texture, string> = {
   pattern: 'Kalıp alıştırması',
 }
 /** The colours by name ("Sol7" is a dominant seventh: its own label says only "7"). */
-const COLOUR_NAMES: Record<ChordQuality, string> = { ...QUALITY_LABELS, dom7: 'Dominant 7' }
+const COLOUR_NAMES: Record<ChordQuality, string> = {
+  ...QUALITY_LABELS,
+  dom7: 'Dominant 7',
+  aug: 'Artık akor',
+  maj6: 'Altılı (6)',
+  min6: 'Minör altılı (m6)',
+  dom9: 'Dokuzlu (9)',
+  maj9: 'Majör 9',
+  min9: 'Minör 9',
+  power: 'Güç akoru (5)',
+}
 
 /** Categories of one dimension of the chords read, when the lesson had more than one value of it. */
 function dimension(

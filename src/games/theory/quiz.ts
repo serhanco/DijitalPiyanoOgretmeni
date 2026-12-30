@@ -109,6 +109,8 @@ export interface ChordArtItem {
   collapse?: boolean
   /** A note coloured, by its index in `notes` (a question about one note). */
   pointer?: number
+  /** Renkli akorlar: Do-Mi-Sol-La is Do6 here (its root marked on Do, not La). */
+  sixths?: boolean
 }
 export interface TheoryCard {
   title: string

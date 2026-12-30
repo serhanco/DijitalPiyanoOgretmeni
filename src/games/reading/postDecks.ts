@@ -36,6 +36,8 @@ export type PostDeck =
       shapes?: ArpShape[]
       /** Dominant sevenths now and then without their fifth, as real music writes them. */
       noFifth?: boolean
+      /** Renkli akorlar: boxes of the chords a reader takes each for; Do-Mi-Sol-La is read as Do6. */
+      renkli?: boolean
     })
   /** One bar of an accompaniment pattern in a key: the chord is named. */
   | (DeckBase & { kind: 'figures'; label: 'name'; keys: string[]; patterns: PatternId[] })
@@ -193,6 +195,38 @@ export const POST_DECKS: PostDeck[] = [
     keys: ['C', 'G', 'F', 'D', 'Am', 'Em', 'Dm'],
     patterns: ['block', 'umpa', 'waltz', 'broken', 'alberti'],
     golden: [{ piece: 'bach-bwv846', bars: [0, 3], bar: 0, chord: 'C', key: 'C', progression: 'classic' }],
+  },
+  {
+    // Renkli akorlar: symbol boxes of the chords a reader takes each for (Csus4 or Csus2, C6 or Am7).
+    level: 9,
+    kind: 'chords',
+    label: 'symbol',
+    boxes: 3,
+    seconds: 10,
+    chords: [
+      'Csus4',
+      'Csus2',
+      'Gsus4',
+      'Dsus2',
+      'C+',
+      'F+',
+      'C6',
+      'G6',
+      'Am6',
+      'Dm6',
+      'Cadd9',
+      'Gadd9',
+      'C9',
+      'G9',
+      'Cmaj9',
+      'Dm9',
+      'C5',
+      'G5',
+    ],
+    inversions: [0],
+    staves: ['treble', 'treble', 'bass', 'grand'],
+    renkli: true,
+    golden: [],
   },
 ]
 

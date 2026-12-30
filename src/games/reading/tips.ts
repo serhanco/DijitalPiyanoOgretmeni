@@ -298,6 +298,53 @@ export const READING_TIPS: LevelTips[] = [
       },
     ],
   },
+  {
+    level: 9,
+    tips: [
+      {
+        id: 'bass-first',
+        kind: 'read',
+        title: 'Önce bas',
+        text: 'Renkli akorlarda kökü en alttaki nota söyler: Csus2 ile Gsus4, Do6 ile La Minör 7 aynı notalardır. Okumaya sol elin notasıyla başla, sonra üstündekileri ondan yukarı say.',
+        art: art('treble', ['C4 D4 G4', { label: 'Csus2' }], ['G4 C5 D5', { label: 'Gsus4' }]),
+      },
+      {
+        id: 'suffix',
+        kind: 'read',
+        title: 'Eki ayrı oku',
+        text: 'Sembolde önce harfi, sonra eki oku. Ek, kardan adamda neyin değiştiğini söyler: sus’ta üçlünün yerine ikili ya da dörtlü, 6’da ve add9’da eklenen nota, +’da yükselen beşli, 5’te üçlünün hiç olmaması.',
+        art: art(
+          'treble',
+          ['C4 F4 G4', { label: 'Csus4' }],
+          ['C4 E4 G#4', { label: 'C+' }],
+          ['C4 G4', { label: 'C5' }],
+        ),
+      },
+      {
+        id: 'sus-resolve',
+        kind: 'play',
+        title: 'Asmayı çöz',
+        text: 'Csus4’ü sağ elde 1-4-5 parmaklarıyla bas; çözülürken Fa’yı bırak, Mi’yi 3. parmakla çal (1-3-5). Asmayı ve çözülüşü birlikte çalış: kulak hem beklemeyi hem rahatlamayı duyar.',
+        art: art(
+          'treble',
+          ['C4 F4 G4', { label: 'Csus4', caption: '1 · 4 · 5' }],
+          ['C4 E4 G4', { label: 'C', caption: '1 · 3 · 5' }],
+        ),
+      },
+      {
+        id: 'ninth-hands',
+        kind: 'play',
+        title: 'Dokuzluyu iki ele böl',
+        text: 'Beş notalı akor tek ele zor sığar. Sol el kökü bassın, sağ el üçlü, yedili ve dokuzluyu çalsın: G9’da sol el Sol, sağ el Si-Fa-La. Piyanistler beşliyi çoğu zaman atlar; rengi üçlü, yedili ve dokuzlu verir.',
+      },
+      {
+        id: 'power-left',
+        kind: 'play',
+        title: 'Sol elde güç akoru',
+        text: 'Güç akoru sol elde 5-1 parmaklarıyla çalınır; oktavı eklersen 5-2-1. Rengi sağ el verir: sol el C5 çalarken sağ el Mi çalarsa Do Majör, Mi♭ çalarsa Do Minör duyulur.',
+      },
+    ],
+  },
 ]
 
 /** A level's tips. */

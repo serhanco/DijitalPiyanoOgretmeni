@@ -35,7 +35,7 @@ describe('reading tips', () => {
           continue
         }
         if (!want) continue
-        const reading = readChord(item.notes)
+        const reading = readChord(item.notes, { sixths: item.sixths })
         expect(reading && sameChord(reading, want), `${tip.id}: ${item.notes.map(noteName)} ≠ ${label}`).toBe(true)
         checked++
       }

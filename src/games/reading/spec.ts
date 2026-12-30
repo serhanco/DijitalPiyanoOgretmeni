@@ -34,6 +34,8 @@ export interface ReadStep {
   bySymbol?: boolean
   /** Seventh chords written without their fifth (Sol-Si-Fa), as real music often does; not when the fifth is the bass. */
   noFifth?: boolean
+  /** Renkli akorlar: four notes like Do-Mi-Sol-La are read over their lowest note as a sixth chord (Do6). */
+  sixths?: boolean
 }
 
 /** A bar (or some beats of it) of a real piece read as a chord. */

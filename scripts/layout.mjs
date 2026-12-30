@@ -305,6 +305,25 @@ const CASES = [
     area: '.theory-card',
     minShare: 0.2,
   },
+  // Level 9, Renkli Akorlar: twins on the grand staff (the left hand decides), ninth chords of five notes.
+  {
+    id: 'read-twins',
+    name: 'Akor okuma (renkli akorlar, ikizler)',
+    title: 'Aynı Notalar, İki Ad',
+    reading: 'read-9-2',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
+  {
+    id: 'read-ninths',
+    name: 'Akor okuma (dokuzlu akorlar)',
+    title: 'Dokuzlu Akorlar',
+    reading: 'read-9-4',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
   // Akor Postası: a level-end round (envelopes on the belt, the mailboxes, a wrong box, a golden envelope).
   {
     id: 'read-post',
@@ -331,6 +350,16 @@ const CASES = [
     name: 'Akor Postası (ilerlemeler)',
     title: 'Akor Postası 8',
     reading: 'read-8-post',
+    drive: 'post',
+    area: '.post-belt',
+    keyboard: false,
+    minShare: 0.15,
+  },
+  {
+    id: 'read-post-colour',
+    name: 'Akor Postası (renkli akor sembolleri)',
+    title: 'Akor Postası 9',
+    reading: 'read-9-post',
     drive: 'post',
     area: '.post-belt',
     keyboard: false,

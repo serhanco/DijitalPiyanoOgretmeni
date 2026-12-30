@@ -14,22 +14,203 @@ import {
   tonicName,
 } from './scales'
 
-export type ChordQuality = 'major' | 'minor' | 'dim' | 'dom7' | 'maj7' | 'min7' | 'dim7' | 'hdim7'
+/**
+ * The chords the app knows. The first eight are played in the chord games; the "renkli akorlar" after them
+ * (suspended, augmented, sixth, added ninth, ninth and power chords) are only read, in the Akor Okuma Atölyesi.
+ */
+export type ChordQuality =
+  | 'major'
+  | 'minor'
+  | 'dim'
+  | 'dom7'
+  | 'maj7'
+  | 'min7'
+  | 'dim7'
+  | 'hdim7'
+  | 'aug'
+  | 'sus2'
+  | 'sus4'
+  | 'maj6'
+  | 'min6'
+  | 'add9'
+  | 'dom9'
+  | 'maj9'
+  | 'min9'
+  | 'power'
 /** 0 = root position; 1, 2 (and 3 for seventh chords) = inversions. */
 export type Inversion = 0 | 1 | 2 | 3
 
-/** Semitones of each chord tone above the root. */
-const INTERVALS: Record<ChordQuality, number[]> = {
-  major: [0, 4, 7],
-  minor: [0, 3, 7],
-  dim: [0, 3, 6],
-  dom7: [0, 4, 7, 10],
-  maj7: [0, 4, 7, 11],
-  min7: [0, 3, 7, 10],
+/** Each chord tone above the root: semitones, and letters up (thirds are 2, a ninth 8), for the spelling. */
+const TONES: Record<ChordQuality, [number, number][]> = {
+  major: [
+    [0, 0],
+    [4, 2],
+    [7, 4],
+  ],
+  minor: [
+    [0, 0],
+    [3, 2],
+    [7, 4],
+  ],
+  dim: [
+    [0, 0],
+    [3, 2],
+    [6, 4],
+  ],
+  dom7: [
+    [0, 0],
+    [4, 2],
+    [7, 4],
+    [10, 6],
+  ],
+  maj7: [
+    [0, 0],
+    [4, 2],
+    [7, 4],
+    [11, 6],
+  ],
+  min7: [
+    [0, 0],
+    [3, 2],
+    [7, 4],
+    [10, 6],
+  ],
   /** Eksik yedili (B-D-F-A♭) and yarım eksik yedili (B-D-F-A): the chord readers meet in Bach. */
-  dim7: [0, 3, 6, 9],
-  hdim7: [0, 3, 6, 10],
+  dim7: [
+    [0, 0],
+    [3, 2],
+    [6, 4],
+    [9, 6],
+  ],
+  hdim7: [
+    [0, 0],
+    [3, 2],
+    [6, 4],
+    [10, 6],
+  ],
+  /** Artık: two major thirds (Do-Mi-Sol♯). */
+  aug: [
+    [0, 0],
+    [4, 2],
+    [8, 4],
+  ],
+  /** Asılı: the third gives way to the second (Do-Re-Sol) or the fourth (Do-Fa-Sol). */
+  sus2: [
+    [0, 0],
+    [2, 1],
+    [7, 4],
+  ],
+  sus4: [
+    [0, 0],
+    [5, 3],
+    [7, 4],
+  ],
+  /** Altılı: the sixth on top of a triad (Do-Mi-Sol-La; Do-Mi♭-Sol-La). */
+  maj6: [
+    [0, 0],
+    [4, 2],
+    [7, 4],
+    [9, 5],
+  ],
+  min6: [
+    [0, 0],
+    [3, 2],
+    [7, 4],
+    [9, 5],
+  ],
+  /** The ninth added to a triad without the seventh (Do-Mi-Sol-Re), and on top of a seventh chord. */
+  add9: [
+    [0, 0],
+    [4, 2],
+    [7, 4],
+    [14, 8],
+  ],
+  dom9: [
+    [0, 0],
+    [4, 2],
+    [7, 4],
+    [10, 6],
+    [14, 8],
+  ],
+  maj9: [
+    [0, 0],
+    [4, 2],
+    [7, 4],
+    [11, 6],
+    [14, 8],
+  ],
+  min9: [
+    [0, 0],
+    [3, 2],
+    [7, 4],
+    [10, 6],
+    [14, 8],
+  ],
+  /** Güç akoru: the root and the fifth only, no colour. */
+  power: [
+    [0, 0],
+    [7, 4],
+  ],
 }
+const INTERVALS = Object.fromEntries(Object.entries(TONES).map(([q, t]) => [q, t.map(([semis]) => semis)])) as Record<
+  ChordQuality,
+  number[]
+>
+
+/** A chord's tones above the root as [semitones, letters up]: what the reader matches the written notes to. */
+export const toneSteps = (q: ChordQuality): [number, number][] => TONES[q]
+
+const STEP_WORDS: Record<number, string> = {
+  0: 'Kök',
+  1: 'İkili',
+  2: 'Üçlü',
+  3: 'Dörtlü',
+  4: 'Beşli',
+  5: 'Altılı',
+  6: 'Yedili',
+  8: 'Dokuzlu',
+}
+
+/** The chord's tones named by their letters above the root: Kök, Üçlü, Beşli; İkili in sus2, Dokuzlu in add9. */
+export const toneWords = (q: ChordQuality): string[] => TONES[q].map(([, n]) => STEP_WORDS[n])
+
+/** The triad a chord is built on (Dm7 and Dm9 on Re Minör, G7 on Sol Majör); the colourful ones keep their own. */
+export const TRIAD_OF: Record<ChordQuality, ChordQuality> = {
+  major: 'major',
+  minor: 'minor',
+  dim: 'dim',
+  dom7: 'major',
+  maj7: 'major',
+  min7: 'minor',
+  dim7: 'dim',
+  hdim7: 'dim',
+  aug: 'aug',
+  sus2: 'sus2',
+  sus4: 'sus4',
+  maj6: 'major',
+  min6: 'minor',
+  add9: 'major',
+  dom9: 'major',
+  maj9: 'major',
+  min9: 'minor',
+  power: 'power',
+}
+
+/** The chords played in the chord games (and recognised from the keys pressed). */
+export const PLAYED_QUALITIES: ChordQuality[] = ['major', 'minor', 'dim', 'dom7', 'maj7', 'min7', 'dim7', 'hdim7']
+/** Renkli akorlar: read only. */
+export const COLOUR_QUALITIES: ChordQuality[] = [
+  'aug',
+  'sus2',
+  'sus4',
+  'maj6',
+  'min6',
+  'add9',
+  'dom9',
+  'maj9',
+  'min9',
+  'power',
+]
 
 export const QUALITY_LABELS: Record<ChordQuality, string> = {
   major: 'Majör',
@@ -40,10 +221,20 @@ export const QUALITY_LABELS: Record<ChordQuality, string> = {
   min7: 'Minör 7',
   dim7: 'Eksik 7',
   hdim7: 'Yarım Eksik 7',
+  aug: 'Artık',
+  sus2: 'sus2',
+  sus4: 'sus4',
+  maj6: '6',
+  min6: 'Minör 6',
+  add9: 'add9',
+  dom9: '9',
+  maj9: 'Majör 9',
+  min9: 'Minör 9',
+  power: '5',
 }
 
 /** Report topics: chord families. */
-export type QualityGroup = 'major' | 'minor' | 'dim' | 'seventh'
+export type QualityGroup = 'major' | 'minor' | 'dim' | 'seventh' | 'colour'
 export const QUALITY_GROUP: Record<ChordQuality, QualityGroup> = {
   major: 'major',
   minor: 'minor',
@@ -53,24 +244,40 @@ export const QUALITY_GROUP: Record<ChordQuality, QualityGroup> = {
   min7: 'seventh',
   dim7: 'seventh',
   hdim7: 'seventh',
+  aug: 'colour',
+  sus2: 'colour',
+  sus4: 'colour',
+  maj6: 'colour',
+  min6: 'colour',
+  add9: 'colour',
+  dom9: 'colour',
+  maj9: 'colour',
+  min9: 'colour',
+  power: 'colour',
 }
 export const GROUP_LABELS: Record<QualityGroup, string> = {
   major: 'Majör akorlar',
   minor: 'Minör akorlar',
   dim: 'Eksik akorlar',
   seventh: 'Yedili akorlar',
+  colour: 'Renkli akorlar',
 }
 
 export const INVERSION_LABELS = ['Kök durum', '1. çevrim', '2. çevrim', '3. çevrim'] as const
 
 export const chordSize = (q: ChordQuality) => INTERVALS[q].length
 
-/** "Do Majör", "La Minör", "Sol7", "Re Minör 7", "Si Eksik". */
+/** Names whose label is a number, written on the root: "Sol7", "Do6", "Sol9", "Do5". */
+const GLUED: ChordQuality[] = ['dom7', 'maj6', 'dom9', 'power']
+
+/** "Do Majör", "La Minör", "Sol7", "Re Minör 7", "Si Eksik", "Do sus4", "Do Artık", "Do6", "Do add9". */
 export function chordName(root: Tonic, quality: ChordQuality): string {
-  return quality === 'dom7' ? `${tonicName(root)}7` : `${tonicName(root)} ${QUALITY_LABELS[quality]}`
+  return GLUED.includes(quality)
+    ? `${tonicName(root)}${QUALITY_LABELS[quality]}`
+    : `${tonicName(root)} ${QUALITY_LABELS[quality]}`
 }
 
-/** Suffixes of the short symbols ("m", "7", "°7"), the same after a solfège name and after a letter. */
+/** Suffixes of the short symbols ("m", "7", "°7", "sus4", "+"), the same after a solfège name and after a letter. */
 export const QUALITY_SUFFIX: Record<ChordQuality, string> = {
   major: '',
   minor: 'm',
@@ -80,6 +287,16 @@ export const QUALITY_SUFFIX: Record<ChordQuality, string> = {
   min7: 'm7',
   dim7: '°7',
   hdim7: 'ø7',
+  aug: '+',
+  sus2: 'sus2',
+  sus4: 'sus4',
+  maj6: '6',
+  min6: 'm6',
+  add9: 'add9',
+  dom9: '9',
+  maj9: 'maj9',
+  min9: 'm9',
+  power: '5',
 }
 
 /** Short symbol for small labels: "Do", "Lam", "Sol7", "Domaj7", "Rem7", "Si°". */
@@ -91,8 +308,8 @@ export function chordSymbol(root: Tonic, quality: ChordQuality): string {
 export function chordTones(root: Tonic, quality: ChordQuality, octave: number): SpelledNote[] {
   const first = LETTERS.indexOf(root.letter)
   const rootMidi = midiFrom(root.letter, octave) + root.acc
-  return INTERVALS[quality].map((semis, i) => {
-    const index = first + 2 * i
+  return TONES[quality].map(([semis, steps]) => {
+    const index = first + steps
     const letter = LETTERS[index % 7]
     const oct = octave + Math.floor(index / 7)
     const midi = rootMidi + semis
@@ -234,7 +451,7 @@ export function identifyChord(midis: number[]): ChordGuess | null {
   const pcs = [...new Set(midis.map(pitchClass))]
   const lowest = pitchClass(Math.min(...midis))
   for (const root of pcs)
-    for (const quality of Object.keys(INTERVALS) as ChordQuality[]) {
+    for (const quality of PLAYED_QUALITIES) {
       const want = INTERVALS[quality].map((s) => (root + s) % 12)
       if (want.length !== pcs.length || !want.every((pc) => pcs.includes(pc))) continue
       const inversion = want.indexOf(lowest) as Inversion

@@ -5,7 +5,15 @@
 // the root is the note the others sit a third, fifth and seventh above, the
 // lowest note gives the inversion. Pure.
 
-import { type ChordQuality, chordName, chordTones, invert, type Inversion, QUALITY_SUFFIX } from '../../music/chords'
+import {
+  type ChordQuality,
+  chordName,
+  chordTones,
+  invert,
+  type Inversion,
+  QUALITY_SUFFIX,
+  toneSteps,
+} from '../../music/chords'
 import { LETTER_SEMITONES, LETTERS, type Letter, pitchClass } from '../../music/notes'
 import { type Accidental, type SpelledNote, type Tonic, tonicName } from '../../music/scales'
 
@@ -96,22 +104,71 @@ const BY_INTERVALS: [number, number | null, number | null, ChordQuality][] = [
   [3, 7, 10, 'min7'],
   [3, 6, 9, 'dim7'],
   [3, 6, 10, 'hdim7'],
+  [4, 8, null, 'aug'],
   // Sevenths without their fifth: the third and the seventh say enough.
   [4, null, 10, 'dom7'],
   [4, null, 11, 'maj7'],
   [3, null, 10, 'min7'],
 ]
 
+/** Renkli akorlar that thirds do not stack into (and the sixths, which stack into a seventh's inversion). */
+const SHAPED: ChordQuality[] = ['sus4', 'sus2', 'add9', 'dom9', 'maj9', 'min9', 'power', 'maj6', 'min6']
+
+/** The chord `names` make with `r` as the root, matched by the letters and semitones above it. */
+function shapeOn(names: SpelledNote[], r: SpelledNote, kinds: ChordQuality[]): ChordQuality | null {
+  const rel = names.map((n) => [
+    (pitchClass(LETTER_SEMITONES[n.letter] + n.acc) - pitchClass(LETTER_SEMITONES[r.letter] + r.acc) + 12) % 12,
+    (LETTERS.indexOf(n.letter) - LETTERS.indexOf(r.letter) + 7) % 7,
+  ])
+  return (
+    kinds.find((q) => {
+      const want = toneSteps(q).map(([semis, steps]) => [semis % 12, steps % 7])
+      return want.length === rel.length && want.every(([a, b]) => rel.some(([x, y]) => x === a && y === b))
+    }) ?? null
+  )
+}
+
+export interface ReadOptions {
+  /**
+   * Read four notes like Do-Mi-Sol-La over their lowest note as a sixth chord (Do6), not as the
+   * inversion of a seventh (Lam7/Do): what a reader of the renkli akorlar does.
+   */
+  sixths?: boolean
+}
+
 /**
  * The chord some written notes make (any octaves, doubled notes allowed), read by their letters: null
- * when they are not a triad or a seventh chord (two notes, a note outside the chord, a missing third).
+ * when they are not a chord the app knows (a note outside the chord, a missing third). Thirds are stacked
+ * first, as a reader does; the colourful shapes without a third stack (sus, add9, ninths, the power chord)
+ * are read over the lowest note when they can be, the convention for them.
  */
-export function readChord(notes: SpelledNote[]): ChordReading | null {
+export function readChord(notes: SpelledNote[], { sixths = false }: ReadOptions = {}): ChordReading | null {
   if (!notes.length) return null
   const names: SpelledNote[] = []
   for (const n of notes) if (!names.some((x) => sameName(x, n))) names.push(n)
-  if (names.length < 3) return null
   const bass = notes.reduce((low, n) => (n.midi < low.midi ? n : low))
+  const colour = (r: SpelledNote, kinds: ChordQuality[]): ChordReading | null => {
+    const quality = shapeOn(names, r, kinds)
+    if (!quality) return null
+    const at = toneSteps(quality).findIndex(
+      ([, steps]) => steps % 7 === (LETTERS.indexOf(bass.letter) - LETTERS.indexOf(r.letter) + 7) % 7,
+    )
+    if (at < 0 || at > 3) return null
+    return { root: tonicOf(r), quality, inversion: at as Inversion, bass, noFifth: false }
+  }
+  if (names.length < 2) return null
+  if (sixths) {
+    const six = colour(
+      names.find((n) => sameName(n, bass))!,
+      ['maj6', 'min6'],
+    )
+    if (six) return six
+  }
+  if (names.length < 3)
+    return colour(
+      names.find((n) => sameName(n, bass))!,
+      ['power'],
+    )
   for (const r of names) {
     const steps = names.map((n) => (LETTERS.indexOf(n.letter) - LETTERS.indexOf(r.letter) + 7) % 7)
     // Thirds only, and no letter twice (Do and Do♯ cannot both be in a chord).
@@ -133,6 +190,12 @@ export function readChord(notes: SpelledNote[]): ChordReading | null {
       bass,
       noFifth: fifth === null,
     }
+  }
+  // No stack of thirds: the colourful shapes, over the lowest note first.
+  const roots = [names.find((n) => sameName(n, bass))!, ...names.filter((n) => !sameName(n, bass))]
+  for (const r of roots) {
+    const found = colour(r, SHAPED)
+    if (found) return found
   }
   return null
 }

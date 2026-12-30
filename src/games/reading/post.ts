@@ -10,7 +10,7 @@
 // Okuma: as many chords as can be read in sixty seconds, one try each. The
 // report is the Atölye's own. Pure: time and randomness are passed in.
 
-import { chordTones, type ChordQuality, type Inversion } from '../../music/chords'
+import { chordTones, type Inversion, TRIAD_OF } from '../../music/chords'
 import { LETTER_SEMITONES, pitchClass } from '../../music/notes'
 import type { SoundPart } from '../../audio/earSound'
 import type { CategoryStat, SessionSummary } from '../noteHunter/summary'
@@ -38,6 +38,7 @@ import {
 import type { Ask, ReadMeta, Trap } from './meta'
 import { type PatternId, writeFigure } from './patterns'
 import { type GoldenExcerpt, type PostDeck, senderOf } from './postDecks'
+import { colourKin, isColour } from './colour'
 import { ASK_LABELS, bassAsRoot, nameQuestion, otherColour, sharingTwo, symbolQuestion, wrongChords } from './questions'
 import { letterSymbol, parseSymbol, type ReadChord, readName } from './read'
 import { summarizeReading } from './report'
@@ -138,16 +139,6 @@ function shuffle<T>(items: T[], random: () => number): T[] {
 }
 const pcOf = (t: { letter: ReadChord['root']['letter']; acc: number }) => pitchClass(LETTER_SEMITONES[t.letter] + t.acc)
 const sizeOf = (c: Pick<ReadChord, 'root' | 'quality'>) => chordTones(c.root, c.quality, 4).length
-const TRIAD_OF: Record<ChordQuality, ChordQuality> = {
-  major: 'major',
-  minor: 'minor',
-  dim: 'dim',
-  dom7: 'major',
-  maj7: 'major',
-  min7: 'minor',
-  dim7: 'dim',
-  hdim7: 'dim',
-}
 
 /** The degrees a box may name: the key's common triads (the diminished ones and the minor VII left out). */
 const DEGREE_BOXES = { major: ['I', 'ii', 'iii', 'IV', 'V', 'vi'], minor: ['i', 'III', 'iv', 'V', 'VI'] }
@@ -170,6 +161,7 @@ function drawChord(deck: Extract<PostDeck, { kind: 'chords' }>, random: () => nu
 
 /** The chords a symbol box set is made of: other inversions, the lowest note read as root, the other colour. */
 function symbolKin(c: ReadChord, random: () => number): ReadChord[] {
+  if (isColour(c.quality)) return colourKin(c).map((k) => k.chord)
   const size = sizeOf(c)
   const inversions = shuffle(
     Array.from({ length: size }, (_, i) => i as Inversion).filter((i) => i !== c.inversion),
@@ -188,7 +180,10 @@ function symbolKin(c: ReadChord, random: () => number): ReadChord[] {
 function chordShift(deck: Extract<PostDeck, { kind: 'chords' }>, random: () => number, lead?: ReadChord): Shift {
   const first = lead ?? drawChord(deck, random)
   const label = (c: ReadChord) => (deck.label === 'symbol' ? letterSymbol(c) : readName(c))
-  const kin = deck.label === 'symbol' ? symbolKin(first, random) : wrongChords(first, 6, random).map((w) => w.chord)
+  const kin =
+    deck.label === 'symbol'
+      ? symbolKin(first, random)
+      : wrongChords(first, 6, random, deck.renkli ? 'renkli' : 'colour').map((w) => w.chord)
   // Fillers from the deck's own pool when the tempting ones run short.
   const fill = Array.from({ length: 12 }, () => drawChord(deck, random))
   const chords: ReadChord[] = [first]
@@ -306,6 +301,10 @@ function trapOf(deck: PostDeck, right: ReadChord | undefined, box: PostBox, righ
   if (!right || !b) return undefined
   const sameRoot = right.root.letter === b.root.letter && right.root.acc === b.root.acc
   if (sameRoot && right.quality === b.quality) return 'inversion'
+  if (isColour(right.quality) || isColour(b.quality)) {
+    const kin = colourKin({ ...right, inversion: 0 }).find((k) => readName(k.chord) === readName(b))
+    if (kin) return kin.trap
+  }
   if (sameRoot && sizeOf(right) === 4 && TRIAD_OF[right.quality] === b.quality) return 'triad'
   if (sameRoot) return 'colour'
   if (right.inversion && readName(bassAsRoot(right)) === readName(b)) return 'bass'
@@ -336,7 +335,12 @@ function ruleQuestion(deck: PostDeck, shift: Shift, box: PostBox, random: () => 
       const written = voice(chord, pick(deck.staves, random), shape, random)
       // Only a dominant seventh loses its fifth: the diminished and half-diminished ones need theirs.
       const v = deck.noFifth && chord.quality === 'dom7' && random() < 0.4 ? withoutFifth(written) : written
-      return deck.label === 'symbol' ? symbolQuestion(v, random) : nameQuestion(v, random)
+      const q =
+        deck.label === 'symbol'
+          ? symbolQuestion(v, random, deck.renkli ? 'renkli' : 'colour')
+          : nameQuestion(v, random, 3, deck.renkli ? 'renkli' : 'colour')
+      if (deck.renkli && q.read) q.read = { ...q.read, sixths: true }
+      return q
     }
     case 'figures': {
       const chords = [box.chord!]
