@@ -1010,8 +1010,10 @@ async function smartMap(page, snap, vpId) {
   await page.evaluate(seedSmart)
   await page.reload()
   // The cards wait for the database: give a busy CI machine more time.
-  await page.waitForSelector('.mix-card[data-due="yes"]', { timeout: 25000 })
-  await page.waitForSelector('.week-card[data-week="last"]', { timeout: 25000 })
+  for (const card of ['.mix-card[data-due="yes"]', '.week-card[data-week="last"]'])
+    await page.waitForSelector(card, { timeout: 25000 }).catch((e) => {
+      throw new Error(`${card} gelmedi: ${e.message}`)
+    })
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(300)
   await snap('akilli-harita')

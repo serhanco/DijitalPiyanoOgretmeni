@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { findLesson } from '../progress/curriculum'
 import { allCards, sessionsSince } from '../progress/history'
 import { MIX_LESSON_ID } from '../progress/mix'
@@ -114,8 +114,11 @@ export function LastWeekCard() {
   const close = useProfile((st) => st.closeWeekSummary)
   const [week] = useState(() => weekKey(new Date()))
   // Until the profile is read from the database, `weekSeen` is not known yet.
-  const [hydrated, setHydrated] = useState(() => useProfile.persist.hasHydrated())
-  useEffect(() => useProfile.persist.onFinishHydration(() => setHydrated(true)), [])
+  // An external store, not an effect: loading may finish between the first render and the effects.
+  const hydrated = useSyncExternalStore(
+    (notify) => useProfile.persist.onFinishHydration(notify),
+    () => useProfile.persist.hasHydrated(),
+  )
   const s = useWeek('last', weekSeen !== week)
   if (!hydrated || weekSeen === week || !s || !s.week.lessons) return null
   return (
