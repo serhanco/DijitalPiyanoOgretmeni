@@ -2151,10 +2151,12 @@ button.chip {
   margin-top: 4px;
 }
 .art {
+  /* How tall a picture may be; a score inside scales to it (see .art-score). */
+  --art-max: 34dvh;
   display: block;
   width: 100%;
   max-width: 480px;
-  max-height: 34dvh;
+  max-height: var(--art-max);
   margin: 0 auto;
   background: #fff;
   border: 2px solid var(--border);
@@ -2408,13 +2410,17 @@ button.chip {
     grid-column: 1 / -1;
   }
   .art {
-    max-height: 55dvh;
+    --art-max: 55dvh;
   }
   .theory-quiz {
     gap: 6px;
   }
   .theory-quiz .art {
-    max-height: 30dvh;
+    --art-max: 30dvh;
+  }
+  /* With neither a keyboard nor picture answers below it, the picture can take half the height. */
+  .theory-quiz:not(:has(.keyboard-scroll, .quiz-options.pictures)) .art {
+    --art-max: 46dvh;
   }
 }
 
@@ -2643,6 +2649,15 @@ button.chip {
 }
 .art-score .score-view {
   max-width: 100%;
+  display: flex;
+  justify-content: center;
+}
+/* The drawing keeps its proportions inside the picture's height (a phone held sideways is short). */
+.art-score .score-view svg {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(var(--art-max) - 24px);
 }
 .etude-level {
   margin-top: 16px;
@@ -5101,6 +5116,10 @@ button.chip:not(.streak):not(.xp) {
     animation: none !important;
   }
 }
+/* A key question: the picture gives up height to the keyboard. */
+.theory-quiz:has(.keyboard-scroll) .art {
+  --art-max: 27dvh;
+}
 .quiz-options.pictures {
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
 }
@@ -5108,7 +5127,7 @@ button.chip:not(.streak):not(.xp) {
   padding: 4px;
 }
 .quiz-options.pictures .art {
-  max-height: 20dvh;
+  --art-max: 20dvh;
   border: 0;
   padding: 2px;
 }

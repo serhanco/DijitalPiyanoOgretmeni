@@ -23,16 +23,24 @@ import {
   StaveConnector,
   StaveNote,
   StaveTie,
-  type StemmableNote,
   type Tickable,
   Voice,
 } from 'vexflow/bravura'
-import type { ParsedScore, ScoreEvent, ScoreNote } from '../games/etudes/score'
+import {
+  beamGroupBeats,
+  type NoteLength,
+  type ParsedScore,
+  type ScoreEvent,
+  type ScoreNote,
+} from '../games/etudes/score'
 import type { Clef, Letter } from '../music/notes'
 import { type Accidental as Acc, keyAccidentals, parseTonic, vexSpelled } from '../music/scales'
 import { setStaffViewBox } from './staffCrop'
 
 export type ScoreNoteState = 'todo' | 'current' | 'done' | 'off' | 'wrong'
+
+/** Chord names over bars, by bar index: at the bar's start, or at a beat of it (quarter beats from its start). */
+export type ScoreLabels = Record<number, string | { text: string; at: number }>
 
 interface Props {
   score: ParsedScore
@@ -49,7 +57,7 @@ interface Props {
   /** Draw every bar of `bars` on the line (up to four), scaled to fit, instead of as many as fit the box. */
   whole?: boolean
   /** Akor okuma: a chord name written above bars (by bar, in the score's numbering). */
-  labels?: Record<number, string>
+  labels?: ScoreLabels
 }
 
 const COLORS: Record<ScoreNoteState, string> = {
@@ -72,6 +80,32 @@ const LABEL_COLOR = '#7c4dff'
 const MAX_BARS = 4
 
 const VEX_LENGTH = { w: 'w', h: 'h', q: 'q', '8': '8', '16': '16', '32': '32' } as const
+/** Lengths drawn with flags, and so beamed in groups. */
+const BEAMED: NoteLength[] = ['8', '16', '32']
+
+/** Diatonic step of a key ("e/5"): seven a octave. */
+const keyStep = (key: string) => {
+  const [letter, octave] = key.split('/')
+  return Number(octave) * 7 + 'cdefgab'.indexOf(letter[0])
+}
+const stepKey = (step: number) => `${'cdefgab'[((step % 7) + 7) % 7]}/${Math.floor(step / 7)}`
+
+/**
+ * Where a rest of one of two voices on a staff is written: the upper voice's above its own notes, the lower
+ * voice's below them (never closer to the middle of the staff than the usual place, nor far off it), so it
+ * stays clear of the other voice. Bach's prelude: the tenor's sixteenth rest above the bass's middle C.
+ */
+function splitRestKey(events: ScoreEvent[], at: number, upper: boolean, clef: Clef): string {
+  const usual = keyStep(upper ? (clef === 'treble' ? 'e/5' : 'g/3') : clef === 'treble' ? 'f/4' : 'b/2')
+  const near = [...events.slice(at + 1), ...events.slice(0, at).reverse()].find((e) => e.kind === 'notes')
+  if (!near) return stepKey(usual)
+  const steps = near.notes.map((n) => n.octave * 7 + 'cdefgab'.indexOf(n.letter))
+  // The staff's top line (F5, A3) and bottom line (E4, G2) as steps.
+  const [bottom, top] = clef === 'treble' ? [30, 38] : [18, 26]
+  return upper
+    ? stepKey(Math.min(top + 6, Math.max(usual, Math.max(...steps) + 2)))
+    : stepKey(Math.max(bottom - 6, Math.min(usual, Math.min(...steps) - 2)))
+}
 const REST_KEY: Record<Clef, string> = { treble: 'b/4', bass: 'd/3' }
 const accSign = (acc: number) => (acc < 0 ? 'b'.repeat(-acc) : acc > 0 ? '#'.repeat(acc) : 'n')
 
@@ -215,19 +249,7 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
       ctx.restore()
     }
 
-    // Chord names above their bars.
-    if (labels)
-      line.forEach((b, i) => {
-        const text = labels[b]
-        if (!text) return
-        const st = barStaves[i][0]
-        ctx.save()
-        ctx.setFont('Nunito Variable, Nunito, sans-serif', 15, 'bold')
-        ctx.setFillStyle(LABEL_COLOR)
-        ctx.fillText(text, (i === 0 ? st.getNoteStartX() : st.getX()) + 6, st.getYForLine(0) - 22)
-        ctx.restore()
-      })
-
+    const beamGroup = beamGroupBeats(source.time)
     const drawn: Drawn[] = []
     line.forEach((b, i) => {
       const voices: Voice[] = []
@@ -252,10 +274,20 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
           }
         lanes.forEach((events, li) => {
           const tickables: Tickable[] = []
-          const notes: StaveNote[] = []
-          for (const e of events) {
+          // Beams as printed: the eighths and shorter notes of one beat group (a quarter in 4/4, the whole
+          // bar in 3/8), by where they are in the bar; a rest, a spacer or a longer note breaks the group.
+          let group: StaveNote[] = []
+          let groupAt = -1
+          const flushBeam = () => {
+            if (group.length > 1) beams.push(new Beam(group, !split))
+            group = []
+          }
+          for (const [ei, e] of events.entries()) {
             if (e.clefChange && e.beat > bar.from) tickables.push(new ClefNote(e.clefChange, 'small'))
             const duration = VEX_LENGTH[e.length]
+            const at = Math.floor((e.beat - bar.beat) / beamGroup + 1e-6)
+            if (e.kind !== 'notes' || !BEAMED.includes(e.length) || at !== groupAt) flushBeam()
+            groupAt = at
             if (e.kind === 'spacer') {
               tickables.push(new GhostNote({ duration, dots: e.dots }))
               continue
@@ -271,17 +303,7 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
                     ...(stemDirection ? { stemDirection } : { autoStem: true }),
                   })
                 : new StaveNote({
-                    keys: [
-                      split
-                        ? li === 0
-                          ? e.clef === 'treble'
-                            ? 'e/5'
-                            : 'g/3'
-                          : e.clef === 'treble'
-                            ? 'f/4'
-                            : 'b/2'
-                        : REST_KEY[e.clef],
-                    ],
+                    keys: [split ? splitRestKey(events, ei, li === 0, e.clef) : REST_KEY[e.clef]],
                     duration: e.kind === 'bar-rest' ? 'wr' : `${duration}r`,
                     dots: e.kind === 'bar-rest' ? 0 : e.dots,
                     clef: e.clef,
@@ -319,21 +341,16 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
                 if (st !== main) sn.setKeyStyle(j, { fillStyle: COLORS[st], strokeStyle: COLORS[st] })
               })
               drawn.push({ note: sn, event: e, lane: `${s}/${li}` })
-              notes.push(sn)
+              if (BEAMED.includes(e.length)) group.push(sn)
             }
             tickables.push(sn)
           }
+          flushBeam()
           const voice = new Voice({ numBeats: source.time[0], beatValue: source.time[1] })
             .setStrict(false)
             .addTickables(tickables)
           voices.push(voice)
           voiceStaves.push(barStaves[i][k])
-          beams.push(
-            ...Beam.generateBeams(notes as StemmableNote[], {
-              groups: Beam.getDefaultBeamGroups(source.time.join('/')),
-              ...(split && { maintainStemDirections: true }),
-            }),
-          )
         })
       })
       // One formatter for the bar keeps both staves' notes in line.
@@ -344,6 +361,27 @@ export function ScoreView({ score, bars, staves, current, stateOf, version, whol
       voices.forEach((v, n) => v.draw(ctx, voiceStaves[n]))
       for (const beam of beams) beam.setContext(ctx).draw()
     })
+
+    // Chord names above their bars, or above the beat they start on.
+    if (labels)
+      line.forEach((b, i) => {
+        const label = labels[b]
+        if (!label) return
+        const { text, at } = typeof label === 'string' ? { text: label, at: 0 } : label
+        const st = barStaves[i][0]
+        const bar = score.bars[b]
+        const first = at
+          ? drawn
+              .filter((d) => d.event.beat >= bar.beat + at - 1e-6 && d.event.beat < bar.beat + bar.beats)
+              .sort((p, q) => p.event.beat - q.event.beat)[0]
+          : undefined
+        const x = first ? first.note.getAbsoluteX() - 4 : (i === 0 ? st.getNoteStartX() : st.getX()) + 6
+        ctx.save()
+        ctx.setFont('Nunito Variable, Nunito, sans-serif', 15, 'bold')
+        ctx.setFillStyle(LABEL_COLOR)
+        ctx.fillText(text, x, st.getYForLine(0) - 22)
+        ctx.restore()
+      })
 
     // Ties and slurs between the notes on this line; ones that leave the line run to its edge.
     const byNote = new Map<number, { d: Drawn; index: number }>()

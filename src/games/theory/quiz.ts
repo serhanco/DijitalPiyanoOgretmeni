@@ -63,6 +63,8 @@ export type Illustration =
       staves?: number[]
       mark?: { bar: number; from?: number; to?: number; staves?: number[] }
       labels?: Record<number, string>
+      /** Akor okuma: the chord's symbol, written above the marked bar once the question is answered. */
+      answer?: string
     }
   /** Akor okuma: chords written on a staff, stacked or broken, with the reader's marks. */
   | { kind: 'chords'; staff: ReadStaff; items: ChordArtItem[] }

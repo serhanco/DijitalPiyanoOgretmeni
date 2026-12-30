@@ -26,6 +26,10 @@ const STAVES = {
   bass: { bottom: 3 * 7 + 4, glyph: '\uE062', step: 6 },
 }
 const STEP_X = 27
+/** The narrowest staff drawn: a single chord sits in its middle. */
+const MIN_WIDTH = 170
+/** SMuFL brace: one em (a staff's height) tall, stretched to the grand staff. */
+const BRACE = '\uE000'
 const ITEM_GAP = 26
 const PART_WORDS = ['kök', 'üçlü', 'beşli', 'yedili']
 
@@ -95,7 +99,9 @@ export function ChordArt({
   const stepOf = (n: ArtNote, s: StaffNo) => indexOf(n) - STAVES[kinds[s]].bottom
   const yOf = (s: StaffNo, step: number) => bases[s] - (step * GAP) / 2
 
-  const clefX = grand ? 26 : 8
+  // The system line and the brace of the grand staff come before the clefs.
+  const lineX = grand ? 25 : 4
+  const clefX = grand ? 29 : 8
   // Every item is laid out from the same origin, then moved into its place in the row.
   const x = 0
   const layouts: ItemLayout[] = items.map((item) => {
@@ -275,22 +281,28 @@ export function ChordArt({
     return { item, placed, centre, left, right, beams, extras }
   })
 
-  // The items one after another, after the clef.
-  const shifted: ((typeof layouts)[number] & { by: number })[] = []
-  let cursor = clefX + 44
+  // The items one after another, after the clef; a short row sits in the middle of the staff.
+  const start = clefX + 44
+  let cursor = start
+  const bys: number[] = []
   for (const l of layouts) {
-    const by = cursor - l.left
-    cursor = l.right + by + ITEM_GAP
-    shifted.push({ ...l, by })
+    bys.push(cursor - l.left)
+    cursor = l.right + bys[bys.length - 1] + ITEM_GAP
   }
-  const width = Math.max(200, cursor - ITEM_GAP + 14)
+  const content = cursor - ITEM_GAP + 14
+  const width = Math.max(MIN_WIDTH, content)
+  const centring = (width - content) / 2
+  const shifted = layouts.map((l, i) => ({ ...l, by: bys[i] + centring }))
 
-  // Vertical extent: the staves, the notes, the stems; labels above, captions below.
+  // Vertical extent: the staves with their clefs (the treble clef reaches out of its staff), the notes,
+  // the stems; labels above, captions below.
   const staffTop = yOf(0, 8)
   const staffBottom = grand ? bases[1] : bases[0]
   const ys = shifted.flatMap((l) => [...l.placed.map((p) => p.y), ...l.beams.flatMap((b) => [b.y])])
-  const top = Math.min(staffTop - 12, ...ys.map((y) => y - 10))
-  const bottom = Math.max(staffBottom + 12, ...ys.map((y) => y + 10))
+  const trebleTop = kinds[0] === 'treble'
+  const trebleBottom = kinds[grand ? 1 : 0] === 'treble'
+  const top = Math.min(staffTop - (trebleTop ? 17 : 12), ...ys.map((y) => y - 10))
+  const bottom = Math.max(staffBottom + (trebleBottom ? 19 : 12), ...ys.map((y) => y + 10))
   const hasLabel = items.some((i) => i.label)
   const hasCaption = items.some((i) => i.caption)
   const labelY = top - 6
@@ -328,7 +340,7 @@ export function ChordArt({
           {[0, 2, 4, 6, 8].map((step) => (
             <line
               key={step}
-              x1={grand ? 22 : 4}
+              x1={lineX}
               x2={width - 4}
               y1={yOf(s, step)}
               y2={yOf(s, step)}
@@ -343,14 +355,15 @@ export function ChordArt({
       ))}
       {grand && (
         <g>
-          <line x1={22} x2={22} y1={yOf(0, 8)} y2={bases[1]} stroke={INK} strokeWidth={1.6} />
-          <path
-            d={`M17 ${yOf(0, 8)} C9 ${yOf(0, 8) + 20} 17 ${(yOf(0, 8) + bases[1]) / 2 - 24} 8 ${(yOf(0, 8) + bases[1]) / 2} C17 ${(yOf(0, 8) + bases[1]) / 2 + 24} 9 ${bases[1] - 20} 17 ${bases[1]}`}
-            fill="none"
-            stroke={INK}
-            strokeWidth={3}
-            strokeLinecap="round"
-          />
+          <line x1={lineX} x2={lineX} y1={yOf(0, 8)} y2={bases[1]} stroke={INK} strokeWidth={1.6} />
+          <text
+            fontSize={GAP * 4}
+            fontFamily="Bravura"
+            fill={INK}
+            transform={`translate(4 ${bases[1]}) scale(1.6 ${(bases[1] - yOf(0, 8)) / (GAP * 4)})`}
+          >
+            {BRACE}
+          </text>
         </g>
       )}
       {shifted.map((l, i) => {

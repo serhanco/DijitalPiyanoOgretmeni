@@ -7,9 +7,9 @@ import { useMemo } from 'react'
 import { parseScore } from '../games/etudes/score'
 import { findPiece } from '../games/reading/pieces'
 import type { Illustration } from '../games/theory/quiz'
-import { ScoreView } from './ScoreView'
+import { type ScoreLabels, ScoreView } from './ScoreView'
 
-type Props = Omit<Extract<Illustration, { kind: 'score' }>, 'kind'>
+type Props = Omit<Extract<Illustration, { kind: 'score' }>, 'kind' | 'labels' | 'answer'> & { labels?: ScoreLabels }
 
 const BOTH = [0, 1]
 
@@ -32,6 +32,9 @@ export default function ScoreArt({ piece, bars, staves = BOTH, mark, labels }: P
             for (const n of e.notes) out.add(n.head)
     return out
   }, [score, mark, staves])
+  // The same names come as a new object at every render of the screen: redraw only when they change.
+  const labelKey = labels ? JSON.stringify(labels) : ''
+  const stableLabels = useMemo(() => (labelKey ? (JSON.parse(labelKey) as ScoreLabels) : undefined), [labelKey])
   if (!score) return null
   return (
     <div className="art art-score" data-piece={piece}>
@@ -43,7 +46,7 @@ export default function ScoreArt({ piece, bars, staves = BOTH, mark, labels }: P
         stateOf={(head) => (marked.has(head) ? 'current' : 'todo')}
         version={`art-${[...marked].join(',')}`}
         whole
-        labels={labels}
+        labels={stableLabels}
       />
     </div>
   )

@@ -65,7 +65,7 @@ export function excerptSound(events: ScoreEvent[]): SoundPart[] {
   ]
 }
 
-/** The bars as a picture: the window's bar shaded and its notes coloured. */
+/** The bars as a picture: the window's bar shaded and its notes coloured; the chord's symbol once answered. */
 export function excerptArt(score: ParsedScore, ex: Excerpt): Illustration {
   const [start, end] = windowOf(score, ex)
   const bar = score.bars[ex.bar]
@@ -81,6 +81,7 @@ export function excerptArt(score: ParsedScore, ex: Excerpt): Illustration {
       ...(ex.from && { staves: ex.from }),
     },
     ...(ex.labels && { labels: ex.labels }),
+    answer: letterSymbol(parseSymbol(ex.chord)),
   }
 }
 

@@ -70,6 +70,16 @@ export interface ScoreEvent {
   clef: Clef
 }
 
+/**
+ * Quarter beats in one beam group, as VexFlow's defaults: a quarter in x/4, a half in x/2, a dotted quarter
+ * in 3/8, 6/8, 9/8 and 12/8, a quarter in the other x/8 bars.
+ */
+export function beamGroupBeats([count, unit]: [number, number]): number {
+  if (unit === 2) return 2
+  if (unit === 4) return 1
+  return ((count % 3 === 0 ? 3 : 2) * 4) / unit
+}
+
 export interface ScoreBar {
   index: number
   /** Every bar takes a full bar of time (an upbeat bar starts late), so bar i starts at i × beatsPerBar. */

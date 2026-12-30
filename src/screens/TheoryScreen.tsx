@@ -45,6 +45,8 @@ export interface TheoryState {
   type: 'choice' | 'key' | null
   /** The question on screen was answered (the next one follows after a pause). */
   solved: boolean
+  /** How many questions the quiz has. */
+  questions: number
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -110,9 +112,10 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
       answer: phase === 'quiz' ? (q.type === 'choice' ? q.answer : q.pitchClass) : null,
       type: phase === 'quiz' ? q.type : null,
       solved,
+      questions: spec.questions.length,
     }
     ;(window as unknown as { __dpoTheory?: TheoryState }).__dpoTheory = state
-  }, [phase, card, question, q, solved])
+  }, [phase, card, question, q, solved, spec])
 
   useEffect(() => {
     if (mood.mood === 'idle') return
