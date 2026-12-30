@@ -137,6 +137,7 @@ Sohbet boyunca eklenen istekler (2026-10-07):
 | 2026-12-25 | Değerlendirme (rapor `/mnt/project-files/degerlendirme/rapor.md`) ve yeni sıra: R0 düzeltmeler, R1 gerçek piyano haftası, R2 deneyim ve ekran/piyano yolları, R3 sanat ve ses, R4 içerik ve melodiler, R5 yayın. R0: gece selamı ilk açılışı ezmiyor, karşılamada klavye seçimi zorunlu ve kaydediliyor, kilitli kartlar gizli, Deşifre ekranı, telefonda Dino başlangıç kartı, CLAUDE.md kısaldı                                            | PR #51                                 |
 | 2026-12-30 | Akor Okuma Atölyesi A: haritada Atölye kartı, Seviye 1–4 (20 ders), Akorlar ünitesine 3 köprü ders; her açılışta yeniden yazılan ve cevabı notalardan doğrulanan sorular; Bach BWV 846, Chopin 28/20, Für Elise ve Burgmüller ölçüleri; okuma raporu ve süresi, aralıklı tekrar, Akor Gözü rozeti; nota çiziminde vuruşa göre kirişler                                                                                                       | dal `claude/project-thread-dvl03v`     |
 | 2026-12-30 | Akor Okuma Atölyesi B: Seviye 5–8 (22 ders: eşlik kalıpları, yedili akorlar, tonlar ve kadanslar, ilerlemeler), her tonda kuralla yazılan eşlik örnekleri; BWV 999, Satie, Joplin, Pathétique, Chopin 4/6/7 ölçüleri; her seviyede okurken ve çalarken pratik ipuçları; Akor Postası oyunu (her seviye sonunda bir tur, altın zarflar), Oyun Salonu'nda Akor Postası ve Hızlı Okuma; 3 rozet; telefonda yoğun notalar iki ölçülük satırlarda | dal `claude/project-thread-dvl03v-b`   |
+| 2026-12-30 | Akor Okuma Atölyesi C: Seviye 9 Renkli Akorlar (6 ders: sus2, sus4, artık, 6'lı, add9, 9'lu, güç akoru, aynı notalı ikizler) ve Seviye 10 Usta Eserler (5 ders: BWV 846 akor haritası, BWV 999, Chopin, Satie ve Für Elise, Ay Işığı Sonatı ilk 22 ölçü); nota çiziminde ve içe aktarmada üçlemeler; iki yeni Akor Postası turu; Renk Ustası ve Bach Okuru rozetleri                                                                         | dal `claude/project-thread-dvl03v-c`   |
 | 2026-10-07 | Plan genişletildi: gamlar, mini oyun matrisi, 14 faz; devir belgeleri yazıldı                                                                                                                                                                                                                                                                                                                                                                | `main`                                 |
 
 - **Fa anahtarı ve iki el (Faz 6):** Büyük portede Orta Do ve üst portede yazılan notalar sağ el, alt portedekiler sol
@@ -362,6 +363,12 @@ Sohbet boyunca eklenen istekler (2026-10-07):
   bölmemek için C'ye Seviye 9 Renkli Akorlar olarak girdi; usta eserler Seviye 10 oldu. Akor Postası'nda seviye sonu
   turu seviyeyi bitirmek için gerekmez (oyun, ders değil), aralıklı tekrar kartlarını oynatmaz; Hızlı Okuma'da her
   akora bir deneme hakkı var, yanlış kutu doğrusunu gösterip sonrakine geçer.
+  C'de: renkli akorların kökü en alttaki nota kabul edilir (sus ve güç akorlarında üçlü yok, üçlü üstüne kurma işe
+  yaramaz); aynı notalı ikizler (C6 / Lam7) yalnızca onları öğreten derste altılı okunur, başka yerde yedili. Seçenekler
+  önce öğrencinin tanıdığı akor türlerinden gelir. Ay Işığı yalnızca 1–22. ölçüler: 23. ölçüde bir portede üç ses var
+  ve içe aktarma aracı iki sesle sınırlı. Üçlemenin "3"ü yalnızca satırın ilk ölçüsünde, parmak numarası olmayan ilk
+  gruba yazılır (basılı notalardaki gibi; her vuruşta yazmak sayfayı doldururdu). Bach Okuru iki Bach dersinde yıldız
+  ister.
 
 ## Açık konular
 

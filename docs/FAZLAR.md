@@ -797,3 +797,38 @@ Akor Okuma Atölyesi, part B (`claude/project-thread-dvl03v-b`, stacked on part 
   `read-post-pattern`, `read-post-progression`; `SMOKE_ONLY=reading` also plays a level 5 lesson, opens the tips,
   plays Akor Postası 2 (a wrong box, a lost letter, a golden envelope), Hızlı Okuma's full minute (Işık Hızı) and the
   endless game to 30 in a row (Postacı).
+
+Akor Okuma Atölyesi, part C (`claude/project-thread-dvl03v-c`, stacked on part B):
+
+- **Colour chords** (`music/chords.ts`): qualities `aug`, `sus2`, `sus4`, `maj6`, `min6`, `add9`, `dom9`, `maj9`,
+  `min9`, `power` (group `colour`, `COLOUR_QUALITIES`; `PLAYED_QUALITIES` are the ones the playing units use).
+  `TONES` gives each quality's tones as `[semitones, letter steps]` (`toneSteps`), so a sus4's fourth is spelled on
+  the fourth letter and a ninth on the second; `toneWords` names the parts (Kök, İkili, Dörtlü, Altılı, Dokuzlu…).
+  `readChord(notes, { sixths })` reads chords without a third (sus, power) and with a second or sixth; a chord that is
+  both C6 and Am7 reads as the sixth only when `sixths` is set (a lesson about the twins), else as the seventh.
+- **Traps** (`games/reading/colour.ts`): `colourKin` lists each colour chord's look-alikes (sus4 ↔ sus2 on the other
+  root, C6 ↔ Am7, Cm6 ↔ Aø7, C+ in three spellings, add9 ↔ 9 ↔ sus2, C5 ↔ C, Cm), tagged `added`, `twin` or `sus`
+  (`meta.ts`, `TRAP_TEXT`); `colourHow` explains the answer. `questions.ts` gains distract mode `renkli` (options:
+  the kin the learner has met first, `byKnown`), the kind question "Bu akorun türü ne?", the parts question by
+  `toneWords`, and "Renkli akorda kök en alttaki notadır". `ChordArt` and the Akor Postası deck pass `sixths`.
+- **Level 9 Renkli Akorlar** (`colourLessons.ts`, `read-9-1` … `read-9-6`): Asılı Akorlar, Aynı Notalar İki Ad,
+  Artık ve Altılı, Dokuzlu Akorlar, Güç Akoru ve Semboller, exam; tips (bass first, the suffix, sus resolves, ninths
+  split between the hands, power chords in the left hand); post round with colour chords (`deck.renkli`); badge Renk
+  Ustası (🌈, level 9 done).
+- **Triplets.** Importer (`scripts/etudes/import.mjs`): `\tuplet 3/2` and `\times 2/3` keep their notes whole
+  (`ScoreEvent.tuplet: 3`, length suffix `t`, beats ×2/3, a triplet across a bar line stops the import); `<dir>!<file>`
+  picks one file of a folder with several movements and the MIDI file of the same movement; `APPROVED` lists the
+  non-PD typesettings Serhan approved (only Moonlight, CC BY-SA 2.5; its data file starts with the attribution and
+  `Etude.licence` says so); `KEY_FIXES` sets a key Mutopia's header lacks; `pitchesOf` skips a key struck again while
+  another voice of its staff holds it (LilyPond's MIDI file has it once). `score.ts` places events on a 1/48 grid
+  (`onGrid`). `ScoreView` builds a `Tuplet` for each group of three (beamed together) and writes its "3" once, over
+  the first group of a line's first bar that has no finger numbers.
+- **Level 10 Usta Eserler** (`masterLessons.ts`, `read-10-1` … `read-10-5`): BWV 846 bar by bar to the pedal point,
+  BWV 999's pedal and falling bass, Chopin's prelude beat by beat, Satie and Für Elise (sevenths in the tune, a power
+  chord in the left hand), the Moonlight (`beethoven-27-2`, bars 1–22: bar 23 has three voices on one staff) with an
+  attribution card. Post round: 14 golden bars of those pieces. Badge Bach Okuru (🎼, both Bach lessons starred,
+  `BadgeContext.readingStarred`).
+- Tests: `reading.test.ts` checks the colour reading, the twins, every level's count, the one CC BY-SA file and its
+  credit; layout cases `read-twins`, `read-ninths`, `read-post-colour`, `read-map`, `read-moonlight`,
+  `read-post-masters`; `SMOKE_ONLY=reading` also plays all of level 9 (Renk Ustası), both Bach lessons (Bach Okuru)
+  and the Moonlight lesson with its credit card.

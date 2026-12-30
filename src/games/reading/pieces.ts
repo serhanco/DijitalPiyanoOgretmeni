@@ -1,8 +1,9 @@
 // The pieces the Akor Okuma Atölyesi reads chords from that are not in the
-// Etüt Kitaplığı (imported from the Mutopia Project, all Public Domain, by
-// scripts/etudes/import.mjs; of the longer ones only their first bars: Für
-// Elise 23, Pathétique's slow movement 7, Chopin's E minor prelude 12, The
-// Entertainer 20; BWV 999 moved from Mutopia's guitar typesetting back to
+// Etüt Kitaplığı (imported from the Mutopia Project by
+// scripts/etudes/import.mjs, all Public Domain but the Moonlight Sonata's CC
+// BY-SA typesetting; of the longer ones only their first bars: Für Elise 23,
+// Pathétique's slow movement 7, Chopin's E minor prelude 12, The Entertainer
+// 20, Moonlight 22; BWV 999 moved from Mutopia's guitar typesetting back to
 // Bach's C minor on two piano staves), and the lookup of any piece by its
 // score id.
 
@@ -10,6 +11,7 @@ import { ETUDE_PIECES } from '../etudes/catalog'
 import { score as bwv846 } from '../etudes/data/bach-bwv846'
 import { score as bwv999 } from '../etudes/data/bach-bwv999'
 import { score as pathetique } from '../etudes/data/beethoven-13-2'
+import { score as moonlight } from '../etudes/data/beethoven-27-2'
 import { score as furElise } from '../etudes/data/beethoven-woo59'
 import { score as chopin20 } from '../etudes/data/chopin-28-20'
 import { score as chopin4 } from '../etudes/data/chopin-28-4'
@@ -101,6 +103,20 @@ export const PRELUDE_A = etude(chopin7, {
   bpm: 66,
 })
 
+/**
+ * The only score not in the Public Domain: Mutopia has the Moonlight Sonata for piano only in Stewart Holmes's
+ * typesetting under CC BY-SA 2.5 (Serhan approved it, 2026-12-30). The typesetter and licence are named on the
+ * piece wherever it is shown; its data file is shared under the same licence.
+ */
+export const MOONLIGHT = etude(moonlight, {
+  title: 'Ay Işığı Sonatı, 1. bölüm',
+  original: 'Sonata quasi una fantasia, Op. 27 No. 2: Adagio sostenuto',
+  origin:
+    'Ludwig van Beethoven (1770–1827), 1801; nota dizgisi Stewart Holmes, Mutopia Projesi (CC BY-SA 2.5 lisansıyla)',
+  fact: '“Ay Işığı” adını Beethoven koymadı: ölümünden sonra eleştirmen Ludwig Rellstab ilk bölümü Luzern Gölü’nde ay ışığına benzetti. Sağ el baştan sona üçleme arpejleri çalar.',
+  bpm: 96,
+})
+
 export const READING_PIECES: Song[] = [
   PRELUDE_C,
   FUR_ELISE,
@@ -112,6 +128,7 @@ export const READING_PIECES: Song[] = [
   PRELUDE_EM,
   PRELUDE_BM,
   PRELUDE_A,
+  MOONLIGHT,
 ]
 
 /** A piece by its score id: the Atölye's own or one of the Etüt Kitaplığı. */

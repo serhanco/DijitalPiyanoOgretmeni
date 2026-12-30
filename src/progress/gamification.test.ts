@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  type BadgeContext,
   currentStreak,
   dayKey,
   extendStreak,
@@ -136,6 +137,14 @@ describe('badges', () => {
     expect(four).not.toContain('pattern-hunter')
     const five = newlyEarnedBadges({ ...ctx, readingLevelsDone: [1, 2, 3, 4, 5] }, []).map((b) => b.id)
     expect(five).toContain('pattern-hunter')
+  })
+
+  it('awards Renk Ustası for the renkli akorlar and Bach Okuru for both of Bach’s chord maps', () => {
+    const ids = (c: Partial<BadgeContext>) => newlyEarnedBadges({ ...ctx, ...c }, []).map((b) => b.id)
+    expect(ids({ readingLevelsDone: [8] })).not.toContain('colour-master')
+    expect(ids({ readingLevelsDone: [9] })).toContain('colour-master')
+    expect(ids({ readingStarred: ['read-10-1'] })).not.toContain('bach-reader')
+    expect(ids({ readingStarred: ['read-10-1', 'read-10-2'] })).toContain('bach-reader')
   })
 
   it('awards Postacı for 30 envelopes in a row and Işık Hızı for 25 chords in a minute', () => {

@@ -1,6 +1,7 @@
 // The études' score (VexFlow): one line of bars on the grand staff, or on the
 // staff of the hand that plays. Bar lines, stems and beams, dots, ties and
-// slurs, finger numbers, staccato dots, clef changes, the key signature and
+// slurs, finger numbers, staccato dots, triplets (beamed in threes, their
+// "3" on a line's first bar), clef changes, the key signature and
 // accidentals as printed (an accidental lasts to the bar line). Played notes
 // turn green, the notes due now blue, a wrong press red. The line turns on
 // the last bar it shows, which then opens the next line, so the next notes
@@ -24,10 +25,12 @@ import {
   StaveNote,
   StaveTie,
   type Tickable,
+  Tuplet,
   Voice,
 } from 'vexflow/bravura'
 import {
   beamGroupBeats,
+  LENGTH_BEATS,
   type NoteLength,
   type ParsedScore,
   type ScoreEvent,
@@ -260,6 +263,7 @@ export function ScoreView({
       const voices: Voice[] = []
       const voiceStaves: Stave[] = []
       const beams: Beam[] = []
+      const tuplets: Tuplet[] = []
       const bar = score.bars[b]
       staves.forEach((s, k) => {
         const staff = score.staves[s]
@@ -282,19 +286,31 @@ export function ScoreView({
           // Beams as printed: the eighths and shorter notes of one beat group (a quarter in 4/4, the whole
           // bar in 3/8), by where they are in the bar; a rest, a spacer or a longer note breaks the group.
           let group: StaveNote[] = []
-          let groupAt = -1
+          let groupAt = '-'
           const flushBeam = () => {
             if (group.length > 1) beams.push(new Beam(group, !split))
             group = []
           }
+          // Triplets by where they are: three eighth triplets fill a quarter beat (beamed apart from the next).
+          const triplets = new Map<string, (StaveNote | GhostNote)[]>()
+          const fingered = new Set<StaveNote | GhostNote>()
+          const tripletAt = (e: ScoreEvent) =>
+            `${e.length}:${Math.floor((e.beat - bar.beat) / (LENGTH_BEATS[e.length] * 2) + 1e-6)}`
           for (const [ei, e] of events.entries()) {
             if (e.clefChange && e.beat > bar.from) tickables.push(new ClefNote(e.clefChange, 'small'))
             const duration = VEX_LENGTH[e.length]
-            const at = Math.floor((e.beat - bar.beat) / beamGroup + 1e-6)
+            const at = e.tuplet ? `t${tripletAt(e)}` : `${Math.floor((e.beat - bar.beat) / beamGroup + 1e-6)}`
             if (e.kind !== 'notes' || !BEAMED.includes(e.length) || at !== groupAt) flushBeam()
             groupAt = at
+            const inTriplet = (n: StaveNote | GhostNote) => {
+              if (!e.tuplet) return
+              const key = tripletAt(e)
+              triplets.set(key, [...(triplets.get(key) ?? []), n])
+            }
             if (e.kind === 'spacer') {
-              tickables.push(new GhostNote({ duration, dots: e.dots }))
+              const ghost = new GhostNote({ duration, dots: e.dots })
+              inTriplet(ghost)
+              tickables.push(ghost)
               continue
             }
             const stemDirection = split ? (li === 0 ? 1 : -1) : undefined
@@ -327,6 +343,7 @@ export function ScoreView({
                 .setFont('Nunito Variable, Nunito, sans-serif', 11, 'bold')
               a.setStyle({ fillStyle: FINGER_COLOR, strokeStyle: FINGER_COLOR })
               sn.addModifier(a, 0)
+              fingered.add(sn)
             }
             if (e.staccato) sn.addModifier(new Articulation('a.').setPosition(sn.getStemDirection() === 1 ? 4 : 3), 0)
             if (e.kind === 'notes') {
@@ -348,9 +365,19 @@ export function ScoreView({
               drawn.push({ note: sn, event: e, lane: `${s}/${li}` })
               if (BEAMED.includes(e.length)) group.push(sn)
             }
+            inTriplet(sn)
             tickables.push(sn)
           }
           flushBeam()
+          // A tuplet sets its notes' lengths (before the voice counts them). Its "3" is written once, on the line's
+          // first bar: over the first group without finger numbers, so it sits just above the beam.
+          const made = [...triplets.values()].map((notes) => ({
+            notes,
+            tuplet: new Tuplet(notes, { numNotes: 3, notesOccupied: 2, bracketed: false, ratioed: false }),
+          }))
+          const played = made.filter((m) => m.notes.some((x) => x instanceof StaveNote))
+          const shown = played.find((m) => !m.notes.some((x) => fingered.has(x))) ?? played[0]
+          if (i === 0 && shown) tuplets.push(shown.tuplet)
           const voice = new Voice({ numBeats: source.time[0], beatValue: source.time[1] })
             .setStrict(false)
             .addTickables(tickables)
@@ -365,6 +392,7 @@ export function ScoreView({
       formatter.format(voices, Math.max(40, st.getNoteEndX() - st.getNoteStartX() - 14))
       voices.forEach((v, n) => v.draw(ctx, voiceStaves[n]))
       for (const beam of beams) beam.setContext(ctx).draw()
+      for (const t of tuplets) t.setContext(ctx).draw()
     })
 
     // Chord names above their bars, or above the beat they start on.

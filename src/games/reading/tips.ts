@@ -345,6 +345,35 @@ export const READING_TIPS: LevelTips[] = [
       },
     ],
   },
+  {
+    level: 10,
+    tips: [
+      {
+        id: 'map-first',
+        kind: 'read',
+        title: 'Önce haritayı çıkar',
+        text: 'Yeni bir esere başlamadan her ölçünün akorunu kurşun kalemle üstüne yaz. Sonra çalarken notaları tek tek değil, akor akor okursun: göz harita üzerinde ilerler, el kalıbı zaten bilir.',
+      },
+      {
+        id: 'same-figure',
+        kind: 'read',
+        title: 'Figür aynıysa yalnız bası izle',
+        text: 'Bach’ın prelüdlerinde ve Ay Işığı’nda el her ölçüde aynı figürü çalar. Figürü bir kez tanı; sonraki ölçülerde yalnız değişen notalara ve basa bak. Çoğu zaman tek bir nota değişir.',
+      },
+      {
+        id: 'block-first',
+        kind: 'play',
+        title: 'Önce blok akor çal',
+        text: 'Kırık akorlu bir eseri (Bach, Ay Işığı) öğrenirken her ölçünün akorunu önce blok olarak bas, ölçüden ölçüye geçişi öyle çalış. Parmaklar akorların yerini öğrenince figürü geri getir.',
+      },
+      {
+        id: 'voice-top',
+        kind: 'play',
+        title: 'Ezgiyi öne çıkar',
+        text: 'Ay Işığı’nda ve Gymnopédie’de ezgi akorun en üst notasıdır. Sağ elin dış parmağıyla (4 ve 5) biraz daha ağır bas, iç notaları hafif çal: akor eşlik olur, ezgi duyulur.',
+      },
+    ],
+  },
 ]
 
 /** A level's tips. */

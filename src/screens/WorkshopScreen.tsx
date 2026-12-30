@@ -199,8 +199,7 @@ export function WorkshopScreen({ onStart, onBack, last }: Props) {
       })}
 
       <p className="small muted workshop-later">
-        Sırada: üçleme arpejleri (Beethoven’ın Ay Işığı Sonatı) ve usta eserlerin akor haritaları. Akor Postası ve Hızlı
-        Okuma Oyun Salonu’nda da var.
+        Akor Postası ve Hızlı Okuma Oyun Salonu’nda da var: her seviyenin akorlarıyla, istediğin kadar.
       </p>
 
       {peek && (

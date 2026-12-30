@@ -31,7 +31,7 @@ export const ASK_LABELS: Record<Ask, string> = {
   name: 'Akorun adı',
   root: 'Kökü bulmak',
   inversion: 'Çevrimi bulmak',
-  quality: 'Renk (majör, minör)',
+  quality: 'Akorun rengi ve türü',
   symbol: 'Akor sembolleri',
   gap: 'Boşluk kuralı',
   parts: 'Kök, üçlü, beşli',

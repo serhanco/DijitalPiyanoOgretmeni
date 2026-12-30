@@ -324,6 +324,25 @@ const CASES = [
     area: '.theory-card',
     minShare: 0.2,
   },
+  // Level 10, Usta Eserler: Bach's chord map (bars labelled as they are read), the Moonlight Sonata in triplets.
+  {
+    id: 'read-map',
+    name: 'Akor okuma (akor haritası, BWV 846)',
+    title: 'Bach’ın Prelüdü Baştan Sona',
+    reading: 'read-10-1',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
+  {
+    id: 'read-moonlight',
+    name: 'Akor okuma (Ay Işığı, üçlemeler)',
+    title: 'Ay Işığı Sonatı',
+    reading: 'read-10-5',
+    drive: 'reading',
+    area: '.theory-card',
+    minShare: 0.2,
+  },
   // Akor Postası: a level-end round (envelopes on the belt, the mailboxes, a wrong box, a golden envelope).
   {
     id: 'read-post',
@@ -360,6 +379,16 @@ const CASES = [
     name: 'Akor Postası (renkli akor sembolleri)',
     title: 'Akor Postası 9',
     reading: 'read-9-post',
+    drive: 'post',
+    area: '.post-belt',
+    keyboard: false,
+    minShare: 0.15,
+  },
+  {
+    id: 'read-post-masters',
+    name: 'Akor Postası (usta eserler, altın zarf)',
+    title: 'Akor Postası 10',
+    reading: 'read-10-post',
     drive: 'post',
     area: '.post-belt',
     keyboard: false,

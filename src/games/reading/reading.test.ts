@@ -337,8 +337,8 @@ describe('every lesson', () => {
   it('has unique ids, a level each, explanation cards and a quiz', () => {
     const ids = ALL_LESSONS.map((l) => l.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(READING_LEVELS.map((l) => l.lessons.length)).toEqual([5, 3, 6, 6, 7, 5, 5, 5, 6])
-    expect(READING_LEVELS.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect(READING_LEVELS.map((l) => l.lessons.length)).toEqual([5, 3, 6, 6, 7, 5, 5, 5, 6, 5])
+    expect(READING_LEVELS.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     for (const l of ALL_LESSONS) {
       expect(l.kind).toBe('reading')
       expect(l.reading!.cards.length, l.id).toBeGreaterThan(0)
@@ -410,7 +410,12 @@ describe('bars from real pieces', () => {
 
   it('come from public domain scores that parse', () => {
     for (const s of [bwv846, furElise, chopin20, ...READING_PIECES.map((p) => p.score!)]) {
-      expect(s.licence, s.id).toBe('Public Domain')
+      // Public Domain, but for the approved Moonlight typesetting, which names its typesetter and licence.
+      if (s.id === 'beethoven-27-2') {
+        expect(s.licence).toBe('CC BY-SA 2.5')
+        expect(s.typesetter).toBe('Stewart Holmes')
+        expect(READING_PIECES.find((p) => p.id === s.id)!.origin).toContain('Stewart Holmes')
+      } else expect(s.licence, s.id).toBe('Public Domain')
       expect(parseScore(s).bars.length, s.id).toBe(s.bars)
     }
     expect(bwv846.bars).toBe(35)

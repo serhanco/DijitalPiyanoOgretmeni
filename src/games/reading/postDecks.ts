@@ -228,6 +228,34 @@ export const POST_DECKS: PostDeck[] = [
     renkli: true,
     golden: [],
   },
+  {
+    // Usta eserler: triads and sevenths in every inversion, and golden bars from the level's five pieces.
+    level: 10,
+    kind: 'chords',
+    label: 'symbol',
+    boxes: 4,
+    seconds: 11,
+    chords: ['C', 'G', 'F', 'Am', 'Dm', 'E', 'Cm', 'G7', 'D7', 'C7', 'Dm7', 'Am7', 'Cmaj7', 'Fmaj7', 'B°7', 'F#°7'],
+    inversions: [0, 1, 2, 3],
+    staves: ['treble', 'bass', 'grand'],
+    noFifth: true,
+    golden: [
+      { piece: 'bach-bwv846', bars: [12, 12], bar: 12, chord: 'Dm/F' },
+      { piece: 'bach-bwv846', bars: [19, 19], bar: 19, chord: 'C7' },
+      { piece: 'bach-bwv846', bars: [21, 21], bar: 21, chord: 'F♯°7' },
+      { piece: 'bach-bwv846', bars: [32, 32], bar: 32, chord: 'Dm7/C' },
+      { piece: 'bach-bwv999', bars: [7, 7], bar: 7, chord: 'Cm7/B♭' },
+      { piece: 'bach-bwv999', bars: [8, 8], bar: 8, chord: 'A♭maj7' },
+      { piece: 'bach-bwv999', bars: [9, 9], bar: 9, chord: 'Cm/G' },
+      { piece: 'chopin-28-20', bars: [2, 2], bar: 2, beats: [0, 1], chord: 'G7' },
+      { piece: 'chopin-28-20', bars: [4, 4], bar: 4, beats: [1, 2], chord: 'A♭/C' },
+      { piece: 'chopin-28-20', bars: [5, 5], bar: 5, beats: [3, 4], chord: 'G7/F' },
+      { piece: 'satie-gymnopedie-1', bars: [22, 22], bar: 22, chord: 'Em7/D' },
+      { piece: 'beethoven-27-2', bars: [1, 1], bar: 1, chord: 'C♯m7/B' },
+      { piece: 'beethoven-27-2', bars: [2, 2], bar: 2, beats: [2, 4], chord: 'D/F♯' },
+      { piece: 'beethoven-27-2', bars: [5, 5], bar: 5, chord: 'G♯7/B♯' },
+    ],
+  },
 ]
 
 export const postDeck = (level: number): PostDeck => {

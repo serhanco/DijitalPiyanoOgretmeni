@@ -44,8 +44,8 @@ ve ritim, parmak zamanlaması, gamlar, akorlar, akor çevrimleri, arpejler.
 | 18 Yerleştirme, Dokunuş, Günün Deşifresi       | Birleşti (PR #50) |
 | Değerlendirme ve R0 düzeltmeleri               | Birleşti (PR #51) |
 | Akor Okuma A: Seviye 1–4, köprü dersler        | PR #52            |
-| Akor Okuma B: Seviye 5–8, Akor Postası         | Bu dal            |
-| Akor Okuma C: Renkli akorlar, Ay Işığı         | Sırada            |
+| Akor Okuma B: Seviye 5–8, Akor Postası         | PR #53            |
+| Akor Okuma C: Renkli akorlar, Ay Işığı         | Bu dal            |
 | R1 Gerçek piyano haftası                       | Serhan'da         |
 | R2 Deneyim, ekran ve piyano yolları            | Plan onayda       |
 | R3 Sanat, ses, oyun hissi                      | Plan onayda       |
@@ -388,9 +388,11 @@ Mutopia dizgilerinden alınır. Yıldızlar doğruluğa göre; okuma süresi ayr
   Pathétique, Chopin No. 4, 6, 7 ve Satie'nin 1. Gymnopédie'si; her seviyede okurken ve çalarken pratik ipuçları
   (Serhan'ın isteği); her seviyenin sonunda Akor Postası turu, Oyun Salonu'nda Akor Postası ve Hızlı Okuma; Postacı,
   Işık Hızı, Kalıp Avcısı rozetleri
-- **C, renkli akorlar ve usta eserler:** Seviye 9 Renkli Akorlar (sus2, sus4, artık, 6'lı, add9, 9'lu, güç akoru;
-  Serhan'ın isteği), Seviye 10 akor haritası, nota çizimine üçleme desteği, Ay Işığı Sonatı (Mutopia'nın CC BY-SA
-  dizgisi, dizgiyi yapanın adı ve lisansı eserin kartında)
+- **C, renkli akorlar ve usta eserler:** Seviye 9 Renkli Akorlar (6 ders: sus2, sus4, artık, 6'lı, add9, 9'lu, güç
+  akoru; aynı notalı ikizler C6 / Lam7, Csus2 / Gsus4; Serhan'ın isteği), Seviye 10 Usta Eserler (5 ders: BWV 846 baştan
+  sona akor haritası, BWV 999'un org noktası, Chopin vuruş vuruş, Satie ve Für Elise, Ay Işığı Sonatı'nın ilk 22
+  ölçüsü), nota çizimine ve içe aktarma aracına üçleme desteği, Ay Işığı Mutopia'nın CC BY-SA dizgisinden (dizgiyi
+  yapanın adı ve lisans dersin kartında); iki seviyenin Akor Postası turları, Renk Ustası ve Bach Okuru rozetleri
 
 ### Faz 19 — Yayın
 

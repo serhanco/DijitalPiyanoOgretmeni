@@ -1582,6 +1582,47 @@ async function readingWorkshop() {
   expectKinds('Bas ve Akor', pattern, ['score'])
   await back()
 
+  // Level 9, every lesson: colour chords (sus, aug, sixths, ninths, power chords); the exam earns Renk Ustası.
+  for (const [title, shot] of [
+    ['Asılı Akorlar', 'reading-sus'],
+    ['Aynı Notalar, İki Ad', 'reading-twins'],
+    ['Artık ve Altılı', 'reading-aug'],
+    ['Dokuzlu Akorlar', 'reading-ninths'],
+    ['Güç Akoru ve Semboller', 'reading-power'],
+  ]) {
+    await playReading(title, shot, { quizShots: [1], wrongAt: title === 'Aynı Notalar, İki Ad' ? 1 : -1 })
+    if (/Renk Ustası/.test((await page.textContent('.results')) ?? ''))
+      errors.push(`Renk Ustası came before the exam (${title})`)
+    await back()
+  }
+  await playReading('Seviye 9 Sınavı', 'reading-exam-9', { quizShots: [0] })
+  if (!/Renk Ustası/.test((await page.textContent('.results')) ?? '')) errors.push('No Renk Ustası badge after level 9')
+  await back()
+
+  // Level 10: Bach's two preludes earn Bach Okuru; the Moonlight's triplets and its typesetting credit.
+  const map = await playReading('Bach’ın Prelüdü Baştan Sona', 'reading-map', { quizShots: [0, 6] })
+  expectKinds('Bach’ın Prelüdü Baştan Sona', map, ['score'])
+  if (/Bach Okuru/.test((await page.textContent('.results')) ?? '')) errors.push('Bach Okuru came after one prelude')
+  await back()
+  await playReading('Bach’ın Lavta Prelüdü', 'reading-lute', { quizShots: [0] })
+  if (!/Bach Okuru/.test((await page.textContent('.results')) ?? '')) errors.push('No Bach Okuru after both preludes')
+  await back()
+  await page.evaluate(() => delete window.__dpoTheory)
+  await openLesson('Ay Işığı Sonatı')
+  await page.waitForSelector('.theory-card')
+  let credit = false
+  for (let i = 0; i < 20 && (await page.$('.theory-card')) && !credit; i++) {
+    credit = /Stewart Holmes/.test((await page.textContent('.theory-card')) ?? '')
+    if (credit) await page.screenshot({ path: `${out}/reading-moonlight-credit.png` })
+    else await page.click('.theory-next')
+  }
+  if (!credit) errors.push('Ay Işığı: no card names the typesetter (CC BY-SA attribution)')
+  await page.getByLabel('Dersten çık').click()
+  await page.waitForSelector('.workshop')
+  const moon = await playReading('Ay Işığı Sonatı', 'reading-moonlight', { shots: [0], quizShots: [0, 4] })
+  expectKinds('Ay Işığı Sonatı', moon, ['score'])
+  await back()
+
   // Practical tips under a level: for reading and for playing, some with fingers under the notes.
   await page.locator('[data-tips-level="3"] summary').click()
   await page.waitForSelector('[data-tips-level="3"] .reading-tip-card .art')
