@@ -74,7 +74,11 @@ export function numeralChord(k: HarmonyKey, numeral: string, inversion: Inversio
 }
 
 /** The numeral of a chord in a key (inversion aside), or null when it is not one of the key's own chords. */
-export function numeralOf(c: Pick<ReadChord, 'root' | 'quality'>, k: HarmonyKey, numerals = numeralsOf(k)): string | null {
+export function numeralOf(
+  c: Pick<ReadChord, 'root' | 'quality'>,
+  k: HarmonyKey,
+  numerals = numeralsOf(k),
+): string | null {
   return (
     numerals.find((n) => {
       const d = degreeChord(k.tonic, n, k.minor)

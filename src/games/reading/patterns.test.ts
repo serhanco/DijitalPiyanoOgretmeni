@@ -111,7 +111,13 @@ describe('accompaniment patterns', () => {
             if (!ALTERNATE_BASS.includes(pattern)) expect(read!.inversion, `${where}, bar ${bar + 1}`).toBe(c.inversion)
             expect(classifyBar(score, bar), `${where}, bar ${bar + 1}`).toBe(pattern)
           })
-          expect(fig.staves).toEqual(melody && LEFT_HAND_PATTERNS.includes(pattern) ? [0, 1] : LEFT_HAND_PATTERNS.includes(pattern) ? [1] : [0, 1])
+          expect(fig.staves).toEqual(
+            melody && LEFT_HAND_PATTERNS.includes(pattern)
+              ? [0, 1]
+              : LEFT_HAND_PATTERNS.includes(pattern)
+                ? [1]
+                : [0, 1],
+          )
         }
   })
 
@@ -122,7 +128,8 @@ describe('accompaniment patterns', () => {
       const score = parseScore(writeFigure({ key: k, chords, pattern }, seeded(3)).source)
       chords.forEach((c, bar) => {
         const read = readChord(chordNotes(score, bar, pattern))
-        const name = (x: typeof c) => (ALTERNATE_BASS.includes(pattern) ? letterSymbol({ ...x, inversion: 0 }) : letterSymbol(x))
+        const name = (x: typeof c) =>
+          ALTERNATE_BASS.includes(pattern) ? letterSymbol({ ...x, inversion: 0 }) : letterSymbol(x)
         expect(read && name(read), `${pattern} bar ${bar + 1}`).toBe(letterSymbol(c))
       })
     }

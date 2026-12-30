@@ -158,7 +158,8 @@ export function wrongChords(
   }
   if (c.inversion) add(bassAsRoot(c), 'bass')
   // A seventh chord: the triad under it first (the fourth note overlooked).
-  if (chordTones(c.root, c.quality, 4).length === 4) add({ ...c, quality: TRIAD_UNDER[c.quality], inversion: 0 }, 'triad')
+  if (chordTones(c.root, c.quality, 4).length === 4)
+    add({ ...c, quality: TRIAD_UNDER[c.quality], inversion: 0 }, 'triad')
   add(otherColour(c), 'colour')
   for (const s of shuffleWith(sharingTwo(c), random)) add(s, 'shared')
   for (const s of shuffleWith(COMMON, random)) add(commonChord(s))

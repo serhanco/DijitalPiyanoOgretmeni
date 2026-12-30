@@ -13,6 +13,7 @@ import { avg, type CategoryStat, type SessionSummary } from '../noteHunter/summa
 import { type QuestionRecord, summarizeQuiz, type TheorySpec } from '../theory/quiz'
 import { type Ask, SPEED_STEP_MS, type Texture, type Trap } from './meta'
 import { PATTERNS } from './patterns'
+import type { ReadingTip } from './tips'
 import { READ_STAFF_NAMES } from './voicing'
 
 export interface ReadingSummary {
@@ -27,6 +28,8 @@ export interface ReadingSummary {
   confusions: { right: string; said: string; count: number }[]
   /** The chords read, for the review cards. */
   cards: CardResult[]
+  /** A practical tip of the lesson's level (okurken or çalarken), added by the screen. */
+  tip?: ReadingTip
 }
 
 export const TRAP_TEXT: Record<Trap, { label: string; tip: string }> = {
@@ -140,6 +143,8 @@ export function summarizeReading(
   records.forEach((r, i) => {
     const q = spec.questions[i]
     for (const w of r.wrong) {
+      // Akor Postası: a letter lost on the belt was not a wrong answer said.
+      if (w < 0) continue
       const trap = q.type === 'choice' ? q.read?.traps?.[w] : undefined
       if (trap) trapCounts.set(trap, (trapCounts.get(trap) ?? 0) + 1)
       const right = q.type === 'choice' ? q.options[q.answer] : solfegeName(q.pitchClass + 60, false)

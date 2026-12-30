@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_LESSONS, findLesson } from '../../progress/curriculum'
+import { READING_POSTS } from '../reading/lessons'
 import {
   ENDLESS_LENGTH,
   gameOpen,
@@ -22,7 +23,7 @@ const skill = (id: string) => SALON_SKILLS.find((s) => s.id === id)!
 describe('Oyun Salonu', () => {
   it('points at lessons that exist, with the right content', () => {
     for (const g of SALON_GAMES) {
-      expect(findLesson(g.template)?.kind).toBe(g.kind)
+      expect(findLesson(g.template)?.kind).toBe(g.opensWith ?? g.kind)
       expect(skillsOf(g).length).toBeGreaterThan(0)
       for (const s of skillsOf(g)) expect(salonLesson(g, s, findLesson)).not.toBeNull()
     }
@@ -75,6 +76,25 @@ describe('Oyun Salonu', () => {
     // Dino Koşusu comes before Ritim Davulcusu, whose rhythm is the first beat skill.
     expect(skillOpen(skill('temel'), (id) => (id === 'rhythm-dino-1' ? 1 : 0), true)).toBe(true)
     expect(skillOpen(skill('sekizlik'), (id) => (id === 'rhythm-dino-1' ? 1 : 0), true)).toBe(false)
+  })
+
+  it('plays Akor Postası endless and Hızlı Okuma for a minute, with any level’s chords', () => {
+    const post = salonLesson(game('post'), skill('okuma-6'), findLesson)!
+    expect(post.kind).toBe('post')
+    expect(post.post).toEqual({ level: 6, mode: 'endless' })
+    expect(post.salon).toEqual({ game: 'post', skill: 'okuma-6', endless: true })
+    const sprint = salonLesson(game('sprint'), skill('okuma-1'), findLesson)!
+    expect(sprint.kind).toBe('sprint')
+    expect(sprint.post).toEqual({ level: 1, mode: 'sprint' })
+    // Both open with the Atölye's rounds; each level's round opens its skill.
+    const lessons = [...ALL_LESSONS, ...READING_POSTS]
+    const stars = (id: string) => (id === 'read-3-post' ? 1 : 0)
+    expect(gameOpen(game('post'), ALL_LESSONS, stars)).toBe(false)
+    expect(gameOpen(game('post'), lessons, stars)).toBe(true)
+    expect(gameOpen(game('sprint'), lessons, stars)).toBe(true)
+    expect(skillOpen(skill('okuma-3'), stars, true)).toBe(true)
+    expect(skillOpen(skill('okuma-4'), stars, true)).toBe(false)
+    expect(skillOpen(skill('okuma-1'), stars, true)).toBe(true)
   })
 
   it('moves Nota Treni songs onto the staff of the skill', () => {

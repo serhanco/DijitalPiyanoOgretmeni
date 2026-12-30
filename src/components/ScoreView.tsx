@@ -123,7 +123,6 @@ function keyLetters(key: string): Record<Letter, Acc> {
   return keyAccidentals(parseTonic(minor ? key.slice(0, -1) : key), minor ? 'natural' : 'major')
 }
 
-
 /** Bars of the line that starts at `start`: as many as fit, at most MAX_BARS. */
 function lineFrom(score: ParsedScore, start: number, last: number, width: number, staves: number[]): number[] {
   const out = [start]

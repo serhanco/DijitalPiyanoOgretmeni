@@ -154,7 +154,13 @@ function nameQuestion(fig: Figure, bar: number, random: () => number, options = 
   // The tune's notes outside the chord: the passing notes looked past.
   const pcs = chordTones(chord.root, chord.quality, 4).map((t) => pitchClass(LETTER_SEMITONES[t.letter] + t.acc))
   const passing = tune
-    ? [...new Set(notesOf(barEvents(score, bar, [0])).filter((n) => !pcs.includes(pitchClass(n.midi))).map(noteName))]
+    ? [
+        ...new Set(
+          notesOf(barEvents(score, bar, [0]))
+            .filter((n) => !pcs.includes(pitchClass(n.midi)))
+            .map(noteName),
+        ),
+      ]
     : []
   const where =
     fig.pattern === 'pedal'
@@ -273,12 +279,7 @@ function keyQuestion(fig: Figure, numerals: string[], random: () => number): Cho
 
 const numeralLabels = (numerals: string[]) => Object.fromEntries(numerals.map((n, i) => [i, n]))
 
-function progressionQuestion(
-  fig: Figure,
-  p: Progression,
-  others: Progression[],
-  random: () => number,
-): ChoiceQuestion {
+function progressionQuestion(fig: Figure, p: Progression, others: Progression[], random: () => number): ChoiceQuestion {
   const score = parseScore(fig.source)
   const wrong = shuffle(others, random).slice(0, 2)
   const names = fig.chords.map((c) => letterSymbol(c)).join(', ')
@@ -330,7 +331,12 @@ function missingQuestion(
   const i = degreeOf(numerals[hidden])
   const blues = family.every((n) => /^[IV]+7$/.test(n))
   // A degree off by one first (the miscounted one), then the progression's other chords, then the key's.
-  const neighbour = blues ? [] : shuffle(own.filter((n) => Math.abs(degreeOf(n) - i) === 1), random).slice(0, 1)
+  const neighbour = blues
+    ? []
+    : shuffle(
+        own.filter((n) => Math.abs(degreeOf(n) - i) === 1),
+        random,
+      ).slice(0, 1)
   const rest = [...new Set([...shuffle(family, random), ...shuffle(own, random)])].filter(
     (n) => degreeOf(n) !== i && !neighbour.includes(n),
   )
@@ -582,6 +588,15 @@ const TRIADS_ONLY: PatternId[] = ['alberti', 'broken', 'open']
 /** The four-bar progressions of a mode: the options of a progression question. */
 const PROGRESSIONS_OF = (minor: boolean): Progression[] =>
   (minor ? DEFAULT_PROGRESSIONS.minor : [...DEFAULT_PROGRESSIONS.major, 'two-five-one', 'circle']).map(findProgression)
+
+/** The questions Akor Postası asks of its own figures (one bar, one chord; or four bars of a progression). */
+export {
+  degreeQuestion as figureDegreeQuestion,
+  nameQuestion as figureNameQuestion,
+  progressionQuestion as figureProgressionQuestion,
+  PROGRESSIONS_OF,
+  TRIADS_ONLY,
+}
 
 /** The notes a figure's bar is read from (the tests check each chord against them). */
 export const figureChordNotes = (fig: Figure, bar: number): ScoreNote[] =>

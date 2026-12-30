@@ -108,7 +108,12 @@ const L5_2 = readingLesson('read-5-2', 'Bas ve Akor', 'Um-pa, um-pa-pa, ragtime:
   ],
   steps: [
     figure({ ask: ['pattern'], patterns: ['umpa', 'waltz', 'ragtime'], keys: ['C', 'G', 'F', 'D', 'Am'], count: 3 }),
-    figure({ ask: ['name'], patterns: ['umpa', 'waltz', 'ragtime'], keys: ['C', 'G', 'F', 'D', 'Am', 'Em', 'Dm'], count: 3 }),
+    figure({
+      ask: ['name'],
+      patterns: ['umpa', 'waltz', 'ragtime'],
+      keys: ['C', 'G', 'F', 'D', 'Am', 'Em', 'Dm'],
+      count: 3,
+    }),
     excerpt({ piece: SATIE, bars: [0, 1], bar: 1, chord: 'Dmaj7', ask: 'pattern', pattern: 'waltz' }),
     excerpt({
       piece: JOPLIN,
@@ -140,7 +145,13 @@ const L5_3 = readingLesson('read-5-3', 'Alberti Bası', 'Alt, üst, orta, üst: 
     card(
       'Mozart’ın kolay sonatı',
       'Alberti basının en ünlü örneği Mozart’ın Do Majör Sonatı’dır (Köchel kataloğunda 545 numara, “Sonata facile”: kolay sonat). Sağ el ezgiyi çalarken sol el Do-Sol-Mi-Sol diye döner. Ezgi akorun dışına çıkabilir: akoru sol elden oku. Aşağıdaki örnek o tarzda, kuralla yazıldı.',
-      figureArt('C', ['I', 'IV', 'V', 'I'], 'alberti', { melody: true }, { labels: { 0: 'C', 1: 'F', 2: 'G', 3: 'C' } }),
+      figureArt(
+        'C',
+        ['I', 'IV', 'V', 'I'],
+        'alberti',
+        { melody: true },
+        { labels: { 0: 'C', 1: 'F', 2: 'G', 3: 'C' } },
+      ),
     ),
   ],
   steps: [
@@ -249,7 +260,13 @@ const L5_7 = readingLesson('read-5-7', 'Seviye 5 Sınavı', 'Kalıbı tanı, iç
   shuffle: true,
   steps: [
     figure({ ask: ['pattern'], patterns: ALL_PATTERNS, keys: KEYS, count: 4 }),
-    figure({ ask: ['name'], patterns: ['umpa', 'waltz', 'alberti', 'broken', 'open'], keys: KEYS, melody: true, count: 3 }),
+    figure({
+      ask: ['name'],
+      patterns: ['umpa', 'waltz', 'alberti', 'broken', 'open'],
+      keys: KEYS,
+      melody: true,
+      count: 3,
+    }),
     figure({ ask: ['name'], patterns: ['block', 'bach', 'pedal'], keys: KEYS, count: 2 }),
     excerpt({
       piece: PRELUDE_4,
@@ -290,7 +307,12 @@ const L6_1 = readingLesson('read-6-1', 'Dört Katlı Kardan Adam', 'Sol7, Do Maj
     card(
       'Üç renk',
       'Rengi iki şey verir: alttaki üç sesli akor ve en üstteki yedili. Sol-Si-Re-Fa: majör akor, üstünde küçük yedili: Sol7 (G7). Do-Mi-Sol-Si: majör akor, üstünde büyük yedili: Do Majör 7 (Cmaj7). Re-Fa-La-Do: minör akor, üstünde küçük yedili: Re Minör 7 (Dm7).',
-      art('treble', ['G4 B4 D5 F5', { label: 'G7' }], ['C4 E4 G4 B4', { label: 'Cmaj7' }], ['D4 F4 A4 C5', { label: 'Dm7' }]),
+      art(
+        'treble',
+        ['G4 B4 D5 F5', { label: 'G7' }],
+        ['C4 E4 G4 B4', { label: 'Cmaj7' }],
+        ['D4 F4 A4 C5', { label: 'Dm7' }],
+      ),
     ),
     card(
       'Küçük yedili, büyük yedili',
@@ -303,7 +325,12 @@ const L6_1 = readingLesson('read-6-1', 'Dört Katlı Kardan Adam', 'Sol7, Do Maj
   ],
   steps: [
     step({ ask: ['count'], chords: ['G7', 'C', 'Cmaj7', 'Dm', 'Dm7', 'F', 'Am7'], staff: T, count: 2 }),
-    step({ ask: ['quality'], chords: ['G7', 'D7', 'C7', 'Cmaj7', 'Fmaj7', 'Gmaj7', 'Dm7', 'Am7', 'Em7'], staff: T, count: 3 }),
+    step({
+      ask: ['quality'],
+      chords: ['G7', 'D7', 'C7', 'Cmaj7', 'Fmaj7', 'Gmaj7', 'Dm7', 'Am7', 'Em7'],
+      staff: T,
+      count: 3,
+    }),
     step({ ask: ['name'], chords: ['G7', 'Cmaj7', 'Dm7', 'Am7', 'Fmaj7', 'D7', 'Em7'], staff: TB, count: 3 }),
     step({ ask: ['parts'], chords: ['G7', 'Cmaj7', 'Dm7', 'A7'], staff: T, count: 1 }),
     excerpt({ piece: SATIE, bars: [0, 1], bar: 0, chord: 'Gmaj7', ask: 'name' }),
@@ -340,8 +367,20 @@ const L6_2 = readingLesson('read-6-2', 'Yedili Çevrimleri', '“Yan yana iki no
     ),
   ],
   steps: [
-    step({ ask: ['inversion'], chords: ['G7', 'C7', 'D7', 'Dm7', 'Am7', 'Cmaj7'], inversions: [0, 1, 2, 3], staff: T, count: 3 }),
-    step({ ask: ['root'], chords: ['G7', 'D7', 'A7', 'Dm7', 'Em7', 'Fmaj7'], inversions: [1, 2, 3], staff: TB, count: 2 }),
+    step({
+      ask: ['inversion'],
+      chords: ['G7', 'C7', 'D7', 'Dm7', 'Am7', 'Cmaj7'],
+      inversions: [0, 1, 2, 3],
+      staff: T,
+      count: 3,
+    }),
+    step({
+      ask: ['root'],
+      chords: ['G7', 'D7', 'A7', 'Dm7', 'Em7', 'Fmaj7'],
+      inversions: [1, 2, 3],
+      staff: TB,
+      count: 2,
+    }),
     step({ ask: ['symbol'], chords: ['G7', 'C7', 'Dm7', 'Am7'], inversions: [1, 3], staff: T, count: 1 }),
     step({ ask: ['name'], chords: ['G7', 'D7', 'A7', 'E7', 'C7'], staff: TB, noFifth: true, count: 2 }),
     excerpt({ piece: BACH, bars: [7, 7], bar: 7, chord: 'Cmaj7/B', ask: 'inversion' }),
@@ -447,7 +486,13 @@ const L7_1 = readingLesson('read-7-1', 'Donanımdan Tona', 'Majör tonlar ve der
     card(
       'Dereceler',
       'Tonun notaları sırayla numaralanır: tonun kendi notası 1, sonraki 2… Her notanın üstüne kurulan akor o derecenin akorudur ve Romen rakamıyla yazılır: büyük rakam majör (I, IV, V), küçük rakam minör (ii, iii, vi), ° eksik (vii°).',
-      art('treble', ['C4 E4 G4', { label: 'I' }], ['F4 A4 C5', { label: 'IV' }], ['G4 B4 D5', { label: 'V' }], ['A4 C5 E5', { label: 'vi' }]),
+      art(
+        'treble',
+        ['C4 E4 G4', { label: 'I' }],
+        ['F4 A4 C5', { label: 'IV' }],
+        ['G4 B4 D5', { label: 'V' }],
+        ['A4 C5 E5', { label: 'vi' }],
+      ),
     ),
     card(
       'Ev, yol, dönüş',
@@ -477,11 +522,22 @@ const L7_2 = readingLesson('read-7-2', 'Minör Tonlar', 'Neden La Minörde Mi Ma
     card(
       'Minörde dereceler',
       'Minör tonda i ve iv minör; V majör (yükselen 7. basamakla); III ve VI majör; ii° ve vii° eksiktir. La Minörde La Minör (i), Re Minör (iv), Mi Majör (V), Fa Majör (VI).',
-      art('treble', ['A4 C5 E5', { label: 'i' }], ['D4 F4 A4', { label: 'iv' }], ['E4 G#4 B4', { label: 'V' }], ['F4 A4 C5', { label: 'VI' }]),
+      art(
+        'treble',
+        ['A4 C5 E5', { label: 'i' }],
+        ['D4 F4 A4', { label: 'iv' }],
+        ['E4 G#4 B4', { label: 'V' }],
+        ['F4 A4 C5', { label: 'VI' }],
+      ),
     ),
   ],
   steps: [
-    figure({ ask: ['key'], patterns: ['block', 'umpa'], keys: ['Am', 'Em', 'Dm', 'Bm', 'Gm', 'C', 'G', 'F'], count: 4 }),
+    figure({
+      ask: ['key'],
+      patterns: ['block', 'umpa'],
+      keys: ['Am', 'Em', 'Dm', 'Bm', 'Gm', 'C', 'G', 'F'],
+      count: 4,
+    }),
     figure({ ask: ['degree'], patterns: ['block'], keys: ['Am', 'Em', 'Dm', 'Gm', 'Cm'], count: 3 }),
     excerpt({ piece: ELISE, bars: [10, 11], bar: 11, chord: 'E', ask: 'degree', key: 'Am', labels: { 10: 'i' } }),
     excerpt({ piece: PLAINTE, bars: [2, 2], bar: 2, staves: [1], chord: 'Cm', ask: 'degree', key: 'Gm' }),
@@ -518,7 +574,12 @@ const L7_3 = readingLesson('read-7-3', 'Kadanslar', 'Tam, yarım, plagal, aldat�
   ],
   steps: [
     figure({ ask: ['cadence'], patterns: ['block'], keys: ['C', 'G', 'F', 'D'], count: 4 }),
-    figure({ ask: ['cadence'], patterns: ['umpa', 'waltz', 'alberti'], keys: ['C', 'G', 'F', 'Am', 'Em', 'Dm'], count: 4 }),
+    figure({
+      ask: ['cadence'],
+      patterns: ['umpa', 'waltz', 'alberti'],
+      keys: ['C', 'G', 'F', 'Am', 'Em', 'Dm'],
+      count: 4,
+    }),
   ],
 })
 
@@ -569,17 +630,19 @@ const L7_4 = readingLesson('read-7-4', 'Eserden: Cümle Sonları', 'Sabah Duası
 
 const L7_5 = readingLesson('read-7-5', 'Seviye 7 Sınavı', 'Ton, derece, kadans', {
   cards: [
-    card(
-      'Sınav',
-      'On iki soru: donanımdan tonu bul, akorların derecesini söyle, cümlenin nasıl bittiğini tanı.',
-    ),
+    card('Sınav', 'On iki soru: donanımdan tonu bul, akorların derecesini söyle, cümlenin nasıl bittiğini tanı.'),
   ],
   shuffle: true,
   steps: [
     figure({ ask: ['key'], patterns: ['block', 'umpa', 'waltz'], keys: [...MAJORS, ...MINORS], count: 3 }),
     figure({ ask: ['degree'], patterns: ['block'], keys: ['C', 'G', 'D', 'F', 'Bb', 'Am', 'Em', 'Dm'], count: 3 }),
     figure({ ask: ['degree'], patterns: ['block'], keys: ['C', 'G', 'F'], sevenths: true, count: 1 }),
-    figure({ ask: ['cadence'], patterns: ['block', 'alberti', 'umpa'], keys: ['C', 'G', 'D', 'F', 'Am', 'Em'], count: 3 }),
+    figure({
+      ask: ['cadence'],
+      patterns: ['block', 'alberti', 'umpa'],
+      keys: ['C', 'G', 'D', 'F', 'Am', 'Em'],
+      count: 3,
+    }),
     excerpt({ piece: PATHETIQUE, bars: [0, 0], bar: 0, beats: [1, 2], chord: 'Eb7/Db', ask: 'degree', key: 'Ab' }),
     excerpt({ piece: PRELUDE_7, bars: [1, 2], bar: 2, beats: [0, 1.5], chord: 'E7', ask: 'degree', key: 'A' }),
   ],
@@ -605,9 +668,27 @@ const L8_1 = readingLesson('read-8-1', 'Halk Şarkıları ve Blues', 'I–IV–V
     ),
   ],
   steps: [
-    figure({ ask: ['missing'], patterns: ['block', 'umpa'], keys: ['C', 'G', 'F', 'D'], progressions: ['basic'], count: 3 }),
-    figure({ ask: ['find'], patterns: ['block', 'umpa', 'waltz'], keys: ['C', 'G', 'F', 'D', 'A'], progressions: ['basic'], count: 2 }),
-    figure({ ask: ['missing'], patterns: ['umpa', 'ragtime'], keys: ['C', 'G', 'F'], progressions: ['blues'], count: 2 }),
+    figure({
+      ask: ['missing'],
+      patterns: ['block', 'umpa'],
+      keys: ['C', 'G', 'F', 'D'],
+      progressions: ['basic'],
+      count: 3,
+    }),
+    figure({
+      ask: ['find'],
+      patterns: ['block', 'umpa', 'waltz'],
+      keys: ['C', 'G', 'F', 'D', 'A'],
+      progressions: ['basic'],
+      count: 2,
+    }),
+    figure({
+      ask: ['missing'],
+      patterns: ['umpa', 'ragtime'],
+      keys: ['C', 'G', 'F'],
+      progressions: ['blues'],
+      count: 2,
+    }),
     figure({ ask: ['degree'], patterns: ['umpa'], keys: ['C', 'G', 'F', 'D'], count: 1 }),
   ],
 })
@@ -644,7 +725,13 @@ const L8_2 = readingLesson('read-8-2', 'Pop’un Dört Akoru', 'I–V–vi–IV 
       progressions: ['pop', 'fifties'],
       count: 3,
     }),
-    figure({ ask: ['find'], patterns: ['block', 'waltz'], keys: ['C', 'G', 'F'], progressions: ['pop', 'fifties'], count: 2 }),
+    figure({
+      ask: ['find'],
+      patterns: ['block', 'waltz'],
+      keys: ['C', 'G', 'F'],
+      progressions: ['pop', 'fifties'],
+      count: 2,
+    }),
   ],
 })
 
@@ -653,7 +740,13 @@ const L8_3 = readingLesson('read-8-3', 'Caz ve Beşliler Çemberi', 'ii–V–I,
     card(
       'ii–V–I',
       'Cazın en sık ilerlemesi: ii7 – V7 – Imaj7. Do Majörde Re Minör 7, Sol7, Do Majör 7. Her akorun kökü bir öncekinden beş nota aşağıda: Re, Sol, Do.',
-      figureArt('C', ['ii7', 'V7', 'Imaj7', 'Imaj7'], 'block', {}, { labels: numeralsAbove(['ii7', 'V7', 'Imaj7', 'Imaj7']) }),
+      figureArt(
+        'C',
+        ['ii7', 'V7', 'Imaj7', 'Imaj7'],
+        'block',
+        {},
+        { labels: numeralsAbove(['ii7', 'V7', 'Imaj7', 'Imaj7']) },
+      ),
     ),
     card(
       'Beşliler çemberi',

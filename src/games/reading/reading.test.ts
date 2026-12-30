@@ -23,16 +23,7 @@ import {
 import { classifyBar } from './patterns'
 import { findPiece, READING_PIECES } from './pieces'
 import { bassAsRoot, otherColour, sharingTwo, wrongChords } from './questions'
-import {
-  letterSymbol,
-  noteName,
-  parseSymbol,
-  type ReadChord,
-  readChord,
-  readName,
-  sameChord,
-  slashName,
-} from './read'
+import { letterSymbol, noteName, parseSymbol, type ReadChord, readChord, readName, sameChord, slashName } from './read'
 import { summarizeReading } from './report'
 import type { Excerpt } from './spec'
 import { blockVoicing, brokenVoicing, notesOf, SHAPE_LABELS, STAFF_RANGE } from './voicing'
@@ -331,14 +322,7 @@ describe('every lesson', () => {
           const b = q.read
           // Questions on the chord itself (a cadence or a progression question names its last chord too).
           const onChord = (x: typeof a) => !['key', 'cadence', 'progression', 'missing', 'find'].includes(x!.ask)
-          if (
-            a?.chord &&
-            b?.chord &&
-            a.texture !== 'piece' &&
-            b.texture !== 'piece' &&
-            a.ask === b.ask &&
-            onChord(a)
-          )
+          if (a?.chord && b?.chord && a.texture !== 'piece' && b.texture !== 'piece' && a.ask === b.ask && onChord(a))
             expect(
               letterSymbol(a.chord) === letterSymbol(b.chord) && a.staff === b.staff,
               `${lesson.id} #${i + 1}`,

@@ -61,6 +61,8 @@ export interface LessonOutcome {
   touch?: { measured: boolean; topics: Record<string, number>; calm?: boolean }
   /** Günün Deşifresi: the level, and whether it was today's piece. */
   sight?: { level: number; daily: boolean }
+  /** Akor Postası: the longest run of envelopes in the right box, chords read, and whether it was Hızlı Okuma. */
+  post?: { streak: number; read: number; sprint: boolean }
 }
 
 export interface XpLine {
@@ -76,13 +78,16 @@ export function xpFor(outcome: LessonOutcome): XpLine[] {
       ? 'İlk denemede doğru akorlar'
       : outcome.ear
         ? 'İlk cevapta çözülen vakalar'
-        : outcome.quiz
-          ? 'İlk denemede doğru cevaplar'
-          : outcome.song === 'wait'
-            ? 'Şelalede ilk denemede doğru basılanlar'
-            : 'İlk denemede doğru notalar'
+        : outcome.post
+          ? 'İlk bakışta doğru kutudaki zarflar'
+          : outcome.quiz
+            ? 'İlk denemede doğru cevaplar'
+            : outcome.song === 'wait'
+              ? 'Şelalede ilk denemede doğru basılanlar'
+              : 'İlk denemede doğru notalar'
   const lines: XpLine[] = [{ label, xp: outcome.firstTry * XP_PER_FIRST_TRY }]
-  if (outcome.golden) lines.push({ label: 'Altın hedefler', xp: outcome.golden * XP_GOLDEN })
+  if (outcome.golden)
+    lines.push({ label: outcome.post ? 'Altın zarflar' : 'Altın hedefler', xp: outcome.golden * XP_GOLDEN })
   if (outcome.failed) return lines
   lines.push({ label: 'Ders tamamlandı', xp: XP_LESSON_COMPLETE })
   if (outcome.boss?.defeated) lines.push({ label: 'Boss yenildi', xp: XP_BOSS_BONUS })
@@ -441,6 +446,20 @@ export const BADGES: Badge[] = [
     description: 'Akor Okuma Atölyesi’nde Eşlik Kalıpları seviyesini bitir',
     icon: '🎯',
     earned: (c) => !!c.readingLevelsDone?.includes(5),
+  },
+  {
+    id: 'postman',
+    title: 'Postacı',
+    description: 'Akor Postası’nda 30 zarfı üst üste ilk bakışta doğru kutuya at',
+    icon: '📮',
+    earned: (c) => !!c.outcome.post && !c.outcome.post.sprint && c.outcome.post.streak >= 30,
+  },
+  {
+    id: 'light-speed',
+    title: 'Işık Hızı',
+    description: 'Hızlı Okuma’da 60 saniyede 25 akor oku',
+    icon: '⚡',
+    earned: (c) => !!c.outcome.post?.sprint && c.outcome.post.read >= 25,
   },
   {
     id: 'week-star',

@@ -467,6 +467,38 @@ export const DRAWINGS: Record<IconName, ReactNode> = {
       <path d="M11 10 q2 -2 4 -1 M31 10 q2 -2 4 -1" fill="none" {...line} strokeWidth={1.4} opacity={0.7} />
     </g>
   ),
+  // Akor Postası: a red mailbox on its post with a smiling face, an envelope with a chord stamp in its slot.
+  post: (
+    <g>
+      <path d="M22 44 v-8 M26 44 v-8" {...line} strokeWidth={3} stroke={WOOD} />
+      <path d="M18 44 h12" {...line} />
+      <path d="M8 36 v-14 q0 -10 10 -10 h12 q10 0 10 10 v14 z" fill={RED} {...line} />
+      <path d="M30 12 q10 0 10 10 v14 h-6 v-14 q0 -10 -4 -10" fill={DARK_RED} opacity={0.5} />
+      <rect x={12} y={15} width={20} height={4} rx={2} fill={INK} />
+      <path d="M14 4 h18 v13 h-18 z" fill={PAPER} {...line} strokeWidth={1.6} transform="rotate(-8 23 10)" />
+      <rect x={25} y={6} width={5} height={5} fill={YELLOW} {...line} strokeWidth={1} transform="rotate(-8 23 10)" />
+      <path d="M14 4 l9 6 l9 -6" fill="none" {...line} strokeWidth={1.3} transform="rotate(-8 23 10)" />
+      <Eye x={17} y={27} r={3} />
+      <Eye x={28} y={27} r={3} />
+      <Cheek x={13} y={31} />
+      <Cheek x={32} y={31} />
+      <Smile x={22.5} y={31.5} w={4} />
+      <path d="M40 22 h4 v-6 h-4" fill={YELLOW} {...line} strokeWidth={1.6} />
+    </g>
+  ),
+  // Hızlı Okuma: a stopwatch with a lightning bolt across its face.
+  sprint: (
+    <g>
+      <rect x={20} y={3} width={8} height={5} rx={1.5} fill={GREY} {...line} strokeWidth={1.6} />
+      <path d="M35 10 l4 -4" {...line} strokeWidth={2.6} />
+      <circle cx={24} cy={27} r={17} fill={PAPER} {...line} />
+      <circle cx={24} cy={27} r={13} fill={SKY} opacity={0.35} />
+      <path d="M27 13 l-9 15 h7 l-4 13 l11 -17 h-7 l4 -11 z" fill={YELLOW} {...line} strokeWidth={1.8} />
+      <g {...line} strokeWidth={1.6} opacity={0.6}>
+        <path d="M24 11.5 v3 M39.5 27 h-3 M8.5 27 h3 M24 42.5 v-3" />
+      </g>
+    </g>
+  ),
   // Akor Okuma Atölyesi: a board with a chord on its staff, and the reading glasses resting on its frame.
   workshop: (
     <g>

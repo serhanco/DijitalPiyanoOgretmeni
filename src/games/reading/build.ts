@@ -61,7 +61,7 @@ function chordFor(symbol: string, inversion: () => Inversion, ask: Ask): ReadCho
 }
 
 /** A seventh chord without its fifth (kept when it is the bass, or when the chord is a triad). */
-function withoutFifth(v: Voicing): Voicing {
+export function withoutFifth(v: Voicing): Voicing {
   const tones = chordTones(v.chord.root, v.chord.quality, 4)
   if (tones.length < 4 || v.chord.inversion === 2) return v
   const fifth = tones[2]
@@ -69,7 +69,7 @@ function withoutFifth(v: Voicing): Voicing {
 }
 
 /** One step's chord written down: broken in a shape, or as a block on its staff. */
-function voice(chord: ReadChord, staff: ReadStaff, shape: ArpShape | null, random: () => number): Voicing {
+export function voice(chord: ReadChord, staff: ReadStaff, shape: ArpShape | null, random: () => number): Voicing {
   if (!shape) return blockVoicing(chord, staff, random)
   return brokenVoicing(chord, shape, staff === 'grand' ? 'treble' : staff, random)
 }

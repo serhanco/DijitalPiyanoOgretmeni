@@ -1,6 +1,6 @@
 import { CHORD_LESSONS } from '../games/chords/lessons'
 import { ETUDE_LESSONS } from '../games/etudes/lessons'
-import { READING_LESSONS } from '../games/reading/lessons'
+import { READING_LESSONS, READING_POSTS } from '../games/reading/lessons'
 import { EAR_LESSONS } from '../games/ear/lessons'
 import { BASS_LESSONS } from '../games/noteHunter/bassLessons'
 import { HANDS_LESSONS } from '../games/noteHunter/handsLessons'
@@ -153,7 +153,8 @@ export function findLesson(id: string): NoteLesson | undefined {
   return (
     ALL_LESSONS.find((l) => l.id === id) ??
     ETUDE_LESSONS.find((l) => l.id === id) ??
-    READING_LESSONS.find((l) => l.id === id)
+    READING_LESSONS.find((l) => l.id === id) ??
+    READING_POSTS.find((l) => l.id === id)
   )
 }
 

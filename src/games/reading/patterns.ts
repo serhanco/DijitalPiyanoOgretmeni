@@ -18,16 +18,7 @@ import { chordsOf, type HarmonyKey, keyCode, parseKey } from './harmony'
 import { bassTone, type ReadChord, readChord } from './read'
 
 export type PatternId =
-  | 'block'
-  | 'repeated'
-  | 'umpa'
-  | 'waltz'
-  | 'ragtime'
-  | 'alberti'
-  | 'broken'
-  | 'open'
-  | 'bach'
-  | 'pedal'
+  'block' | 'repeated' | 'umpa' | 'waltz' | 'ragtime' | 'alberti' | 'broken' | 'open' | 'bach' | 'pedal'
 
 export const PATTERNS: Record<PatternId, { label: string; text: string; time: [number, number] }> = {
   block: {
@@ -142,7 +133,11 @@ export interface Figure {
 // ---- Notes ------------------------------------------------------------------------------
 
 const at = (t: Tonic, octave: number): SpelledNote => ({ ...t, octave, midi: midiFrom(t.letter, octave) + t.acc })
-const up = (n: SpelledNote, octaves = 1): SpelledNote => ({ ...n, octave: n.octave + octaves, midi: n.midi + 12 * octaves })
+const up = (n: SpelledNote, octaves = 1): SpelledNote => ({
+  ...n,
+  octave: n.octave + octaves,
+  midi: n.midi + 12 * octaves,
+})
 
 /** The tone in the lowest octave that puts it inside [low, high]. */
 function within(t: Tonic, low: number, high: number): SpelledNote {
@@ -282,8 +277,7 @@ function writeBar(c: ReadChord, pattern: PatternId, beats: number, carry: Carry,
     case 'broken': {
       const [a, b, cc] = lhClose([43, 62], 52)
       const top = up(a)
-      const order =
-        beats === 3 ? [a, b, cc, top, cc, b] : beats === 2 ? [a, b, cc, b] : [a, b, cc, top, cc, b, a, b]
+      const order = beats === 3 ? [a, b, cc, top, cc, b] : beats === 2 ? [a, b, cc, b] : [a, b, cc, top, cc, b, a, b]
       return { right: 'R', left: [order.map((n) => tok([n], '8')).join(' ')] }
     }
     case 'open': {
@@ -464,7 +458,10 @@ let figureCount = 0
 
 /** An accompaniment written by rule: a score of `chords.length` bars. */
 export function writeFigure(spec: FigureSpec, random: () => number = Math.random): Figure {
-  if (['alberti', 'broken', 'open'].includes(spec.pattern) && spec.chords.some((c) => chordTones(c.root, c.quality, 4).length > 3))
+  if (
+    ['alberti', 'broken', 'open'].includes(spec.pattern) &&
+    spec.chords.some((c) => chordTones(c.root, c.quality, 4).length > 3)
+  )
     throw new Error(`${spec.pattern} is written with triads only`)
   const time = spec.time ?? PATTERNS[spec.pattern].time
   const beats = (time[0] * 4) / time[1]
@@ -609,7 +606,8 @@ function bassAtStart(score: ParsedScore, bar: number): { midi: number; held: boo
     for (const e of (lane[bar] ?? []) as ScoreEvent[])
       if (e.kind === 'notes' && e.beat <= start + 1e-9)
         for (const n of e.notes)
-          if (!best || n.midi < best.midi) best = { midi: n.midi, held: n.head !== n.id || e.beats >= score.bars[bar].beats }
+          if (!best || n.midi < best.midi)
+            best = { midi: n.midi, held: n.head !== n.id || e.beats >= score.bars[bar].beats }
   return best
 }
 

@@ -154,6 +154,9 @@ export default function App() {
         },
       }),
       ...(lesson.sight && { sight: lesson.sight }),
+      ...(summary.post && {
+        post: { streak: summary.post.bestStreak, read: summary.post.firstTry, sprint: summary.post.mode === 'sprint' },
+      }),
     }
     // "Dersi bitir" in test mode shows the results but keeps them out of the progress.
     const trial = consumeFinishRequest()

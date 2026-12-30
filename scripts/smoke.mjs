@@ -1453,6 +1453,46 @@ async function playReading(title, shotName, { shots = [], wrongAt = -1, quizShot
 }
 
 /**
+ * Akor Postası: deliver every envelope to its box, read from `window.__dpoPost`; `wrongAt` taps a wrong box
+ * first, `loseAt` lets the envelope reach the belt's end (a lost letter), `goal` stops after that many
+ * envelopes (Oyun Salonu's endless game, then it waits for the hearts to run out). Ends on the results.
+ */
+async function playPost(shotName, { wrongAt = -1, loseAt = -1, goal = Infinity } = {}) {
+  await page.waitForFunction(() => window.__dpoPost)
+  let last = -1
+  let golden = 0
+  for (let i = 0; i < 200; i++) {
+    await page.waitForFunction(
+      (i) => document.querySelector('.results') || (window.__dpoPost?.current && window.__dpoPost.current.index !== i),
+      last,
+      { timeout: 30000 },
+    )
+    if (await page.$('.results')) break
+    const st = await page.evaluate(() => {
+      const g = window.__dpoPost
+      return { index: g.current.index, box: g.current.box, boxes: g.shift.boxes.length, golden: !!g.current.golden }
+    })
+    last = st.index
+    if (st.index === 0) await page.screenshot({ path: `${out}/${shotName}-first.png` })
+    if (st.golden && !golden++) await page.screenshot({ path: `${out}/${shotName}-golden.png` })
+    if (st.index === loseAt || st.index >= goal) {
+      await page.waitForFunction((i) => window.__dpoPost.current?.index !== i, st.index, { timeout: 30000 })
+      if (st.index === loseAt) await page.screenshot({ path: `${out}/${shotName}-lost.png` })
+      continue
+    }
+    if (st.index === wrongAt) {
+      await page.click(`.post-box[data-box="${(st.box + 1) % st.boxes}"]`)
+      await page.waitForTimeout(250)
+      await page.screenshot({ path: `${out}/${shotName}-wrong.png` })
+    }
+    await page.click(`.post-box[data-box="${st.box}"]`)
+  }
+  await page.waitForSelector('.results', { timeout: 10000 })
+  await page.waitForTimeout(800)
+  return { golden }
+}
+
+/**
  * Akor Okuma Atölyesi: its map card and locks, a first lesson with a wrong answer and its report, the marks
  * back in the Atölye, picture answers, then (test mode) the grand staff, the whole of level 3 for the Akor
  * Gözü badge, a broken chord split between the hands, Bach's bars, and a bridge lesson of the chords unit.
@@ -1537,11 +1577,70 @@ async function readingWorkshop() {
   const bach = await playReading('Eserden: Bach’ın Prelüdü', 'reading-bach', { shots: [0], quizShots: [0, 3] })
   expectKinds('Eserden: Bach’ın Prelüdü', bach, ['score'])
   await back()
+  // Level 5: chords read from an accompaniment pattern.
+  const pattern = await playReading('Bas ve Akor', 'reading-pattern', { quizShots: [0, 3] })
+  expectKinds('Bas ve Akor', pattern, ['score'])
+  await back()
+
+  // Practical tips under a level: for reading and for playing, some with fingers under the notes.
+  await page.locator('[data-tips-level="3"] summary').click()
+  await page.waitForSelector('[data-tips-level="3"] .reading-tip-card .art')
+  for (const kind of ['read', 'play'])
+    if (!(await page.$(`[data-tips-level="3"] [data-tips="${kind}"] .reading-tip-card`)))
+      errors.push(`Atölye tips: no ${kind} tips in level 3`)
+  await page.locator('[data-tips-level="3"]').screenshot({ path: `${out}/reading-tips.png` })
+
+  // Akor Postası, level 2's round: a wrong box, a lost letter, a golden envelope; the report and the way back.
+  await openLesson('Akor Postası 2')
+  const post = await playPost('reading-post', { wrongAt: 2, loseAt: 3 })
+  await dismissOverlay()
+  await page.screenshot({ path: `${out}/results-reading-post.png`, fullPage: true })
+  const postText = (await page.textContent('.results')) ?? ''
+  if (!(await page.$('.stat-row[data-post="round"]'))) errors.push('Akor Postası: no post numbers in the report')
+  if (!/Kayıp mektup/.test(postText)) errors.push('Akor Postası: the lost letter is not reported')
+  if (!post.golden || !/altın zarftan/.test(postText))
+    errors.push('Akor Postası: no golden envelope came or was reported')
+  if (!(await page.$('.reading-card'))) errors.push('Akor Postası: no reading card (traps, tip) in the report')
+  if (!(await page.$('.reading-tip[data-tip]'))) errors.push('Akor Postası: no practical tip in the report')
+  if ((await page.$$('.stars .star.on')).length < 1)
+    errors.push('Akor Postası: a round with one lost letter earned no star')
+  await back()
+  if (!(await page.$('[data-reading="read-2-post"].back'))) errors.push('Atölye: the post round played is not marked')
   await page.screenshot({ path: `${out}/reading-workshop-after.png`, fullPage: true })
 
-  // A bridge lesson in the chords unit: back to the map, and a link to the Atölye in its report.
+  // Oyun Salonu: Hızlı Okuma's minute (25 chords earn Işık Hızı), then Akor Postası endless: 30 envelopes in a
+  // row for Postacı, then letters lost until the hearts run out.
   await page.getByLabel('Haritaya dön').click()
   await page.waitForSelector('.home')
+  await page.getByRole('button', { name: 'Oyun Salonu’na gir', exact: true }).click()
+  await page.waitForSelector('.salon-game[data-game="sprint"]')
+  await page.click('.salon-game[data-game="sprint"]')
+  await page.click('.salon-skill[data-skill="okuma-1"]')
+  await page.click('.salon-play')
+  await playPost('reading-sprint')
+  await dismissOverlay()
+  await page.screenshot({ path: `${out}/results-reading-sprint.png`, fullPage: true })
+  const sprintText = (await page.textContent('.results')) ?? ''
+  if (!/Süre doldu: [0-9]+ akor/.test(sprintText))
+    errors.push(`Hızlı Okuma: no chord count (${sprintText.slice(0, 120)})`)
+  if (!/Işık Hızı/.test(sprintText)) errors.push('Hızlı Okuma: no Işık Hızı badge after a full minute')
+  await page.getByText('Salona dön').click()
+  await page.waitForSelector('.salon-game[data-game="sprint"].on')
+  await page.click('.salon-game[data-game="post"]')
+  await page.click('.salon-skill[data-skill="okuma-1"]')
+  await page.click('.salon-play')
+  await playPost('reading-salon-post', { goal: 30 })
+  await dismissOverlay()
+  await page.screenshot({ path: `${out}/results-reading-salon-post.png`, fullPage: true })
+  const salonText = (await page.textContent('.results')) ?? ''
+  if (!/Postacı/.test(salonText)) errors.push('Akor Postası: no Postacı badge after 30 envelopes in a row')
+  if (!(await page.$('.results .record-card'))) errors.push('Akor Postası: no record card in the salon')
+  await page.getByText('Salona dön').click()
+  await page.waitForSelector('.salon-game[data-game="post"].on')
+  await page.getByLabel('Haritaya dön').click()
+  await page.waitForSelector('.home')
+
+  // A bridge lesson in the chords unit: back to the map, and a link to the Atölye in its report.
   await playReading('Arpeji Topla', 'reading-bridge', { quizShots: [0] })
   await dismissOverlay()
   await page.screenshot({ path: `${out}/results-reading-bridge.png`, fullPage: true })

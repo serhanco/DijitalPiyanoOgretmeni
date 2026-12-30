@@ -147,7 +147,14 @@ function wholeQuestion(ex: Excerpt, score: ParsedScore, random: () => number): C
     type: 'choice' as const,
     topic: ex.ask,
     answer: 0,
-    read: { ask: ex.ask, chord, texture: 'piece' as const, piece: ex.piece, noCard: true, ...(ex.key && { key: ex.key }) },
+    read: {
+      ask: ex.ask,
+      chord,
+      texture: 'piece' as const,
+      piece: ex.piece,
+      noCard: true,
+      ...(ex.key && { key: ex.key }),
+    },
   }
   const picture = (extra: Partial<Extract<Illustration, { kind: 'score' }>>): Illustration => ({
     kind: 'score',
@@ -203,6 +210,11 @@ function wholeQuestion(ex: Excerpt, score: ParsedScore, random: () => number): C
       explain: `${ex.hint ? `${ex.hint} ` : ''}Akorlar: ${symbols.join(', ')}. ${keyText(k)}de ${p.numerals.join(', ')}${
         p.nick ? `: ${p.nick}` : ''
       }.`,
+      read: { ...base.read, numerals: p.numerals },
+      // Each bar's chord in turn.
+      solvedSound: bars.flatMap((b) =>
+        excerptSound(excerptEvents(score, { ...ex, bar: b, bars: [b, b], beats: undefined })).slice(-1),
+      ),
     }
   }
   // The bass held under a pedal point: the same lowest note in every bar; the chords above it, in root position.
@@ -233,7 +245,8 @@ function bassAt(score: ParsedScore, bar: number): ScoreNote {
   let low: ScoreNote | null = null
   for (const st of score.staves)
     for (const lane of st.lanes)
-      for (const e of lane[bar] ?? []) if (e.kind === 'notes') for (const n of e.notes) if (!low || n.midi < low.midi) low = n
+      for (const e of lane[bar] ?? [])
+        if (e.kind === 'notes') for (const n of e.notes) if (!low || n.midi < low.midi) low = n
   return low!
 }
 
@@ -299,9 +312,7 @@ export function excerptQuestion(ex: Excerpt, random: () => number): ChoiceQuesti
     options = [n, n + 1, n - 1].map(String)
   }
   const degree =
-    ex.ask === 'degree'
-      ? ` ${keyText(parseKey(ex.key!))}de ${options[0]}: ${DEGREE_NAMES[degreeOf(options[0])]}.`
-      : ''
+    ex.ask === 'degree' ? ` ${keyText(parseKey(ex.key!))}de ${options[0]}: ${DEGREE_NAMES[degreeOf(options[0])]}.` : ''
   const said =
     ex.ask === 'count'
       ? `${names.length} farklı nota: ${names.join(', ')}.`

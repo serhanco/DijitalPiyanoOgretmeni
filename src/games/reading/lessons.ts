@@ -628,6 +628,40 @@ export interface ReadingLevel {
   title: string
   text: string
   lessons: NoteLesson[]
+  /** Akor Postası: the level's round, opened by its last lesson (not needed to finish the level). */
+  post?: NoteLesson
+}
+
+// ---- Akor Postası: a round at each level's end ---------------------------------------------
+
+/** What each level's envelopes carry. */
+const POST_TEXTS: Record<number, string> = {
+  1: 'Zarftaki akorun adını oku, doğru posta kutusuna at',
+  2: 'Fa anahtarı ve iki porte; altın zarflarda Burgmüller ve Chopin',
+  3: 'Sembollerle çevrimler: C/E mi, C/G mi?',
+  4: 'Kırık akorlar ve arpejler; altın zarflarda Bach ve Für Elise',
+  5: 'Eşlik kalıplarında akor; altın zarflarda Joplin ve Çaykovski',
+  6: 'Yedili akorlar ve çevrimleri; altın zarflarda Bach ve Beethoven',
+  7: 'Tonda dereceler: I, IV, V, vi…',
+  8: 'Dört ölçülük akor ilerlemeleri',
+}
+
+/** Akor Postası's round for a level: fifteen envelopes, three hearts. */
+export function postLesson(level: number): NoteLesson | undefined {
+  const text = POST_TEXTS[level]
+  if (!text) return undefined
+  // A game, not a quiz: no cards or question steps (the deck is in postDecks.ts, loaded with the game).
+  return readingLesson(
+    `read-${level}-post`,
+    `Akor Postası ${level}`,
+    text,
+    { cards: [], steps: [] },
+    {
+      kind: 'post',
+      post: { level },
+      reading: undefined,
+    },
+  )
 }
 
 export const READING_LEVELS: ReadingLevel[] = [
@@ -656,9 +690,12 @@ export const READING_LEVELS: ReadingLevel[] = [
     lessons: [L4_1, L4_2, L4_3, L4_4, L4_5, L4_6],
   },
   ...HARMONY_LEVELS,
-]
+].map((l) => ({ ...l, post: postLesson(l.level) }))
 
 export const READING_LESSONS: NoteLesson[] = READING_LEVELS.flatMap((l) => l.lessons)
+
+/** The levels' Akor Postası rounds. */
+export const READING_POSTS: NoteLesson[] = READING_LEVELS.flatMap((l) => (l.post ? [l.post] : []))
 
 /**
  * A level's first lesson opens with a star anywhere in the level before it (the first level is always
@@ -667,6 +704,8 @@ export const READING_LESSONS: NoteLesson[] = READING_LEVELS.flatMap((l) => l.les
 export function readingOpen(lessonId: string, bestStars: (id: string) => number): boolean {
   const starred = (ls: NoteLesson[]) => ls.some((l) => bestStars(l.id) >= 1)
   for (const [n, level] of READING_LEVELS.entries()) {
+    // The post round opens with the level's last lesson.
+    if (level.post?.id === lessonId) return starred(level.lessons.slice(-1)) || starred([level.post])
     const i = level.lessons.findIndex((l) => l.id === lessonId)
     if (i < 0) continue
     if (i === 0) return n === 0 || starred(READING_LEVELS[n - 1].lessons) || starred(level.lessons)

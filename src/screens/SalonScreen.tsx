@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ALL_LESSONS, findLesson } from '../progress/curriculum'
+import { READING_POSTS } from '../games/reading/lessons'
 import type { NoteLesson } from '../games/noteHunter/lessons'
 import {
   bestOf,
@@ -30,8 +31,11 @@ interface Props {
   last?: string
 }
 
+/** The lessons that open games: the map's, and the Atölye's Akor Postası rounds. */
+const OPENERS = [...ALL_LESSONS, ...READING_POSTS]
+
 /** The first lesson of the kind, named when the game is still locked. */
-const opener = (game: SalonGame) => ALL_LESSONS.find((l) => l.kind === game.kind)?.title
+const opener = (game: SalonGame) => OPENERS.find((l) => l.kind === (game.opensWith ?? game.kind))?.title
 
 export function SalonScreen({ onStart, onBack, last }: Props) {
   const lessons = useProfile((s) => s.lessons)
@@ -54,7 +58,7 @@ export function SalonScreen({ onStart, onBack, last }: Props) {
     if (tapped) pickRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [tapped])
 
-  const open = SALON_GAMES.filter((g) => gameOpen(g, ALL_LESSONS, stars))
+  const open = SALON_GAMES.filter((g) => gameOpen(g, OPENERS, stars))
   const skills = picked ? skillsOf(picked) : []
   const pickedOpen = picked !== null && open.includes(picked)
   const isSkillOpen = (s: SalonSkill) => skillOpen(s, stars, pickedOpen)
@@ -107,10 +111,12 @@ export function SalonScreen({ onStart, onBack, last }: Props) {
                 {!isOpen
                   ? `“${opener(g)}” dersinde açılır`
                   : best > 0
-                    ? `🏆 ${best}${isEndless(g) ? ' puan' : '%'}`
-                    : isEndless(g)
-                      ? 'Sonsuz oyun'
-                      : 'Bir tur ritim'}
+                    ? `🏆 ${best}${g.kind === 'sprint' ? ' akor' : isEndless(g) ? ' puan' : '%'}`
+                    : g.kind === 'sprint'
+                      ? '60 saniye'
+                      : isEndless(g)
+                        ? 'Sonsuz oyun'
+                        : 'Bir tur ritim'}
               </span>
             </button>
           )

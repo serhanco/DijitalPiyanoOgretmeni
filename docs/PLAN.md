@@ -43,9 +43,9 @@ ve ritim, parmak zamanlaması, gamlar, akorlar, akor çevrimleri, arpejler.
 | 17 Hesap ve sosyal                             | Birleşti (PR #49) |
 | 18 Yerleştirme, Dokunuş, Günün Deşifresi       | Birleşti (PR #50) |
 | Değerlendirme ve R0 düzeltmeleri               | Birleşti (PR #51) |
-| Akor Okuma A: Seviye 1–4, köprü dersler        | Bu dal            |
-| Akor Okuma B: Seviye 5–8, Akor Postası         | Sırada            |
-| Akor Okuma C: Seviye 9, Ay Işığı               | Sırada            |
+| Akor Okuma A: Seviye 1–4, köprü dersler        | PR #52            |
+| Akor Okuma B: Seviye 5–8, Akor Postası         | Bu dal            |
+| Akor Okuma C: Renkli akorlar, Ay Işığı         | Sırada            |
 | R1 Gerçek piyano haftası                       | Serhan'da         |
 | R2 Deneyim, ekran ve piyano yolları            | Plan onayda       |
 | R3 Sanat, ses, oyun hissi                      | Plan onayda       |
@@ -374,7 +374,7 @@ Gözden geçirilmiş plan: `/mnt/project-files/faz-18/plan.md` (Serhan "hepsi ç
 
 Plan: `/mnt/project-files/akor-okuma/plan.md` (Serhan onayladı: "Onay, Ay Işığı CC BY-SA ile"). Çalmadan, yalnızca
 okumak: akorları, kırık akorları, arpejleri ve çevrimlerini portede kolaydan zora okumak, soru-cevapla pratik etmek.
-Haritada Etüt Kitaplığı'nın yanında kendi kartı (Başlangıç bitince açılır), 9 seviye; Akorlar ünitesine üç kısa köprü
+Haritada Etüt Kitaplığı'nın yanında kendi kartı (Başlangıç bitince açılır), 10 seviye; Akorlar ünitesine üç kısa köprü
 ders. Sorular her açılışta yeniden yazılır ve her cevap anahtarı notalardan doğrulanır; eser ölçüleri kamu malı
 Mutopia dizgilerinden alınır. Yıldızlar doğruluğa göre; okuma süresi ayrıca ölçülür.
 
@@ -385,8 +385,11 @@ Mutopia dizgilerinden alınır. Yıldızlar doğruluğa göre; okuma süresi ayr
   aralıklı tekrar ve Günün Karışımı'nda okuma turu, Akor Gözü rozeti
 - **B, kalıplar ve armoni:** Seviye 5–8 (eşlik kalıpları, yedili akorlar, tonda dereceler ve kadanslar, yaygın
   ilerlemeler), Akor Postası oyunu ve Hızlı Okuma, kuralla yazılan "Beyer tarzı" örnekler, BWV 999 uyarlaması, Joplin,
-  Pathétique, Chopin No. 4, 6, 7 ve Satie'nin 1. Gymnopédie'si
-- **C, usta eserler:** Seviye 9 (akor haritası), nota çizimine üçleme desteği, Ay Işığı Sonatı (Mutopia'nın CC BY-SA
+  Pathétique, Chopin No. 4, 6, 7 ve Satie'nin 1. Gymnopédie'si; her seviyede okurken ve çalarken pratik ipuçları
+  (Serhan'ın isteği); her seviyenin sonunda Akor Postası turu, Oyun Salonu'nda Akor Postası ve Hızlı Okuma; Postacı,
+  Işık Hızı, Kalıp Avcısı rozetleri
+- **C, renkli akorlar ve usta eserler:** Seviye 9 Renkli Akorlar (sus2, sus4, artık, 6'lı, add9, 9'lu, güç akoru;
+  Serhan'ın isteği), Seviye 10 akor haritası, nota çizimine üçleme desteği, Ay Işığı Sonatı (Mutopia'nın CC BY-SA
   dizgisi, dizgiyi yapanın adı ve lisansı eserin kartında)
 
 ### Faz 19 — Yayın

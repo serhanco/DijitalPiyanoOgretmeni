@@ -47,7 +47,8 @@ export const PRELUDE_CM = etude(chopin20, {
 export const LUTE_PRELUDE = etude(bwv999, {
   title: 'Do Minör Küçük Prelüd',
   original: 'Präludium in c, BWV 999',
-  origin: 'Johann Sebastian Bach (1685–1750), lavta için, yaklaşık 1720; gitar dizgisinden Do minöre ve piyanoya uyarlandı',
+  origin:
+    'Johann Sebastian Bach (1685–1750), lavta için, yaklaşık 1720; gitar dizgisinden Do minöre ve piyanoya uyarlandı',
   fact: 'Lavta için yazıldı; bugün gitarcıların ve piyanistlerin sevdiği küçük prelüdlerden biri. Bas uzun süre aynı notada kalır (org noktası), üstündeki akorlar değişir.',
   bpm: 80,
 })

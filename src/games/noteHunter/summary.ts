@@ -1,6 +1,7 @@
 // Turns a finished session into the report shown on the results screen.
 
 import type { ReadingSummary } from '../reading/report'
+import type { PostSummary } from '../reading/post'
 import type { TouchSummary } from '../touch/report'
 import type { Ghost } from '../../progress/ghost'
 import {
@@ -107,6 +108,8 @@ export interface SessionSummary {
   sight?: { level: number; total: number; kept: number; flow: number; longestRun: number }
   /** Akor Okuma Atölyesi: reading time, the tempting mistakes, the answers confused and the chords read. */
   reading?: ReadingSummary
+  /** Akor Postası and Hızlı Okuma: envelopes delivered and lost, the longest run, the golden ones. */
+  post?: PostSummary
 }
 
 export interface ArcadeStats {

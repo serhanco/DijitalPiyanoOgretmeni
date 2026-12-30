@@ -2,16 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseScore, type ParsedScore, type ScoreNote } from '../etudes/score'
 import type { ChoiceQuestion, Illustration } from '../theory/quiz'
 import { figureQuestions } from './figures'
-import {
-  CADENCES,
-  cadenceOf,
-  degreeOf,
-  keyText,
-  numeralChord,
-  numeralOf,
-  parseKey,
-  signature,
-} from './harmony'
+import { CADENCES, cadenceOf, degreeOf, keyText, numeralChord, numeralOf, parseKey, signature } from './harmony'
 import { classifyBar, PATTERNS, type PatternId } from './patterns'
 import { noteName, readChord, readName } from './read'
 import type { FigureAsk, FigureStep } from './spec'
@@ -145,12 +136,17 @@ describe('figure questions', () => {
       for (let seed = 1; seed <= 12; seed++) {
         const qs = figureQuestions(s, seeded(seed * 31 + i))
         expect(qs).toHaveLength(s.count)
-        qs.forEach((q, n) => check(q, `step ${i + 1}, seed ${seed}, question ${n + 1} (${q.read?.ask} ${q.read?.pattern})`))
+        qs.forEach((q, n) =>
+          check(q, `step ${i + 1}, seed ${seed}, question ${n + 1} (${q.read?.ask} ${q.read?.pattern})`),
+        )
       }
   })
 
   it('offers lookalike patterns, the relative key and the degree next door as the tempting wrong answers', () => {
-    const qs = figureQuestions({ ask: ['pattern', 'key', 'degree'], patterns: ['waltz'], keys: ['G'], count: 3 }, seeded(5))
+    const qs = figureQuestions(
+      { ask: ['pattern', 'key', 'degree'], patterns: ['waltz'], keys: ['G'], count: 3 },
+      seeded(5),
+    )
     expect(qs[0].options).toContain(PATTERNS.umpa.label)
     expect(qs[1].options[1]).toBe('Mi Minör')
     expect(qs[1].read?.traps?.[1]).toBe('relative')
@@ -160,7 +156,10 @@ describe('figure questions', () => {
   it('tells a tune’s passing notes apart in the explanation', () => {
     let seen = false
     for (let seed = 1; seed <= 30 && !seen; seed++) {
-      const [q] = figureQuestions({ ask: ['name'], patterns: ['alberti'], keys: ['C'], melody: true, count: 1 }, seeded(seed))
+      const [q] = figureQuestions(
+        { ask: ['name'], patterns: ['alberti'], keys: ['C'], melody: true, count: 1 },
+        seeded(seed),
+      )
       expect(q.prompt).toContain('Ezgiye rağmen')
       seen = q.explain.includes('geçip giden notalar')
     }

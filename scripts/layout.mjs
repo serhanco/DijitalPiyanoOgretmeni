@@ -305,6 +305,37 @@ const CASES = [
     area: '.theory-card',
     minShare: 0.2,
   },
+  // Akor Postası: a level-end round (envelopes on the belt, the mailboxes, a wrong box, a golden envelope).
+  {
+    id: 'read-post',
+    name: 'Akor Postası (üç sesli)',
+    title: 'Akor Postası 1',
+    reading: 'read-1-post',
+    drive: 'post',
+    area: '.post-belt',
+    keyboard: false,
+    minShare: 0.15,
+  },
+  {
+    id: 'read-post-pattern',
+    name: 'Akor Postası (eşlik kalıpları, altın zarf)',
+    title: 'Akor Postası 5',
+    reading: 'read-5-post',
+    drive: 'post',
+    area: '.post-belt',
+    keyboard: false,
+    minShare: 0.15,
+  },
+  {
+    id: 'read-post-progression',
+    name: 'Akor Postası (ilerlemeler)',
+    title: 'Akor Postası 8',
+    reading: 'read-8-post',
+    drive: 'post',
+    area: '.post-belt',
+    keyboard: false,
+    minShare: 0.15,
+  },
   {
     id: 'read-bridge',
     name: 'Köprü ders (arpej)',
@@ -1201,6 +1232,42 @@ const DRIVERS = {
       }
       await page.waitForFunction((q) => window.__dpoTheory?.question !== q, st.question, { timeout: 5000 })
     }
+    return checks
+  },
+  async post(page, shot) {
+    const state = () =>
+      page.evaluate(() => {
+        const g = window.__dpoPost
+        return g?.current
+          ? { index: g.current.index, box: g.current.box, boxes: g.shift.boxes.length, golden: !!g.current.golden }
+          : null
+      })
+    const next = async (after) => {
+      await page.waitForFunction((i) => window.__dpoPost?.current && window.__dpoPost.current.index !== i, after, {
+        timeout: 8000,
+      })
+      await page.waitForTimeout(350)
+      return state()
+    }
+    let st = await next(-1)
+    const checks = [await shot('zarf', '.post-belt', false)]
+    // A wrong box first: it shakes and stays closed, the envelope stays on the belt.
+    await page.click(`.post-box[data-box="${(st.box + 1) % st.boxes}"]`)
+    await page.waitForTimeout(250)
+    checks.push(await shot('yanlis', '.post-belt', false))
+    await page.click(`.post-box[data-box="${st.box}"]`)
+    let golden = false
+    for (let i = 0; i < 12 && !golden; i++) {
+      st = await next(st.index)
+      if (st.golden) {
+        golden = true
+        checks.push(await shot('altin', '.post-belt', false))
+      }
+      await page.click(`.post-box[data-box="${st.box}"]`)
+    }
+    const hasGolden = await page.evaluate(() => window.__dpoPost.deck.golden.length > 0)
+    if (!golden && hasGolden)
+      checks.push({ name: 'altın zarf', errors: [], warnings: ['On iki zarfta altın zarf gelmedi'] })
     return checks
   },
   async theory(page, shot) {

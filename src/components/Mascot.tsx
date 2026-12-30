@@ -16,7 +16,7 @@ interface Props {
   say?: string | null
   className?: string
   /** Dress-up: the detective hat and magnifier of Kulak Dedektifi, the reading glasses of the Akor Okuma Atölyesi. */
-  outfit?: 'detective' | 'reader'
+  outfit?: 'detective' | 'reader' | 'postman'
   /** Kostüm dolabı: the costume to wear; by default the one picked in the wardrobe (`null` = none). */
   costume?: CostumeId | null
 }
@@ -115,6 +115,37 @@ function DetectiveOutfit({ mood }: { mood: MascotMood }) {
           <circle cx={113} cy={73} r={1.6} />
         </g>
       )}
+    </g>
+  )
+}
+
+/** Akor Postası: a postman's cap with an envelope badge, and a satchel with a letter peeking out. */
+function PostmanOutfit({ mood }: { mood: MascotMood }) {
+  const waving = mood === 'happy' || mood === 'cheer'
+  return (
+    <g>
+      {/* satchel on the right side, its strap along the body's edge */}
+      <path d="M86 46 q16 18 14 44" stroke="#8a5a2b" strokeWidth={4.5} fill="none" strokeLinecap="round" />
+      <g transform={waving ? 'rotate(-6 104 96)' : undefined}>
+        <rect x={92} y={86} width={24} height={18} rx={4} fill="#b5793d" stroke="#5a3a1a" strokeWidth={2.2} />
+        <path
+          d="M96 84 h12 v8 h-12 z"
+          fill="#fffdf8"
+          stroke="#2b1a5c"
+          strokeWidth={1.5}
+          transform="rotate(-10 102 88)"
+        />
+        <rect x={103} y={84} width={4} height={4} fill="#ff4b4b" transform="rotate(-10 102 88)" />
+        <path d="M92 90 q12 6 24 0 v-2 q-12 6 -24 0 z" fill="#8a5a2b" stroke="#5a3a1a" strokeWidth={1.6} />
+      </g>
+      {/* cap: crown, band, visor to the front and a golden badge */}
+      <g transform="rotate(-10 58 40)">
+        <path d="M30 45 q1 -20 28 -22 q27 0 28 18 z" fill="#1c6fd6" stroke="#0f4a99" strokeWidth={2} />
+        <path d="M30 45 q28 -9 56 -4" stroke="#0f4a99" strokeWidth={4.5} fill="none" strokeLinecap="round" />
+        <path d="M33 45 q-12 2 -16 8 q14 2 24 -6 z" fill="#0f4a99" />
+        <circle cx={58} cy={33} r={5.5} fill="#ffc800" stroke="#e0a800" strokeWidth={1.5} />
+        <path d="M55 31 h6 v4 h-6 z M55 31 l3 2 l3 -2" fill="none" stroke="#2b1a5c" strokeWidth={1} />
+      </g>
     </g>
   )
 }
@@ -322,6 +353,7 @@ export function Mascot({ mood = 'idle', pulse = 0, size = 120, say, className, o
           <Mouth mood={mood} />
           {outfit === 'detective' && <DetectiveOutfit mood={mood} />}
           {outfit === 'reader' && <ReadingGlasses mood={mood} />}
+          {outfit === 'postman' && <PostmanOutfit mood={mood} />}
           {wear && <Costume id={wear} mood={mood} />}
         </motion.g>
         {mood === 'sleep' && (

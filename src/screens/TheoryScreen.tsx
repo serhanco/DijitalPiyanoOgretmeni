@@ -11,6 +11,7 @@ import type { NoteLesson } from '../games/noteHunter/lessons'
 import type { SessionSummary } from '../games/noteHunter/summary'
 import { buildReading } from '../games/reading/build'
 import { summarizeReading } from '../games/reading/report'
+import { levelOfLesson, tipForReport } from '../games/reading/tips'
 import { QuizSession, summarizeQuiz } from '../games/theory/quiz'
 import { readingSpeed } from '../progress/history'
 import { subscribe } from '../input/inputBus'
@@ -92,8 +93,14 @@ export function TheoryScreen({ lesson, onFinish, onExit }: Props) {
       })
       .catch(() => undefined)
   }, [reading])
-  const report = () =>
-    reading ? summarizeReading(spec, quiz.records, previous.current) : summarizeQuiz(spec, quiz.records)
+  const report = () => {
+    if (!reading) return summarizeQuiz(spec, quiz.records)
+    const summary = summarizeReading(spec, quiz.records, previous.current)
+    // A practical tip of the lesson's level: a playing one when the reading slips already came with theirs.
+    const level = levelOfLesson(lesson.id)
+    const tip = level !== null && summary.reading ? tipForReport(level, summary.reading.traps.length > 0) : null
+    return tip && summary.reading ? { ...summary, reading: { ...summary.reading, tip } } : summary
+  }
 
   const q = spec.questions[question]
   const steps = spec.cards.length + spec.questions.length

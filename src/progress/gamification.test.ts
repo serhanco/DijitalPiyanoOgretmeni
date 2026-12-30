@@ -138,6 +138,20 @@ describe('badges', () => {
     expect(five).toContain('pattern-hunter')
   })
 
+  it('awards Postacı for 30 envelopes in a row and Işık Hızı for 25 chords in a minute', () => {
+    const ids = (o: Partial<LessonOutcome>) => newlyEarnedBadges({ ...ctx, outcome: outcome(o) }, []).map((b) => b.id)
+    expect(ids({ post: { streak: 29, read: 40, sprint: false } })).not.toContain('postman')
+    expect(ids({ post: { streak: 30, read: 40, sprint: false } })).toContain('postman')
+    // A minute's run is not a postman's run.
+    expect(ids({ post: { streak: 30, read: 30, sprint: true } })).not.toContain('postman')
+    expect(ids({ post: { streak: 10, read: 24, sprint: true } })).not.toContain('light-speed')
+    expect(ids({ post: { streak: 10, read: 25, sprint: true } })).toContain('light-speed')
+    expect(ids({ post: { streak: 10, read: 40, sprint: false } })).not.toContain('light-speed')
+    expect(xpFor(outcome({ post: { streak: 1, read: 1, sprint: false }, golden: 2 })).map((l) => l.label)).toContain(
+      'Altın zarflar',
+    )
+  })
+
   it('awards the two-hand and bartender badges for their lessons', () => {
     const two = newlyEarnedBadges({ ...ctx, outcome: outcome({ lessonId: 'grand-hands-1', stars: 2 }) }, [])
     expect(two.map((b) => b.id)).toContain('two-hands')
