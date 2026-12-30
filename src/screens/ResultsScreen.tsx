@@ -10,6 +10,7 @@ import type { MemorySummary } from '../games/memory/engine'
 import type { DuetSummary } from '../games/duet/session'
 import { type NoteLesson, PATTERN_KINDS } from '../games/noteHunter/lessons'
 import { isReadingId } from '../games/reading/lessons'
+import { SPEED_STEP_MS } from '../games/reading/meta'
 import type { ReadingSummary } from '../games/reading/report'
 import type { ScaleSummary } from '../games/scales/steps'
 import type { HandStat, SessionSummary, SyncSummary, TimingSummary } from '../games/noteHunter/summary'
@@ -54,7 +55,8 @@ interface Props {
 }
 
 const pct = (x: number) => `%${Math.round(x * 100)}`
-const secs = (ms: number | null) => (ms === null ? '–' : `${(ms / 1000).toFixed(1)} sn`)
+/** Seconds with a decimal comma, as Turkish writes them: "0,8 sn". */
+const secs = (ms: number | null) => (ms === null ? '–' : `${(ms / 1000).toFixed(1).replace('.', ',')} sn`)
 
 function Bar({ value }: { value: number }) {
   const tone = value >= 0.9 ? 'good' : value >= 0.7 ? 'mid' : 'low'
@@ -289,9 +291,9 @@ function ReadingCard({ reading, onWorkshop }: { reading: ReadingSummary; onWorks
           Bir akoru ortalama <b>{secs(avgMs)}</b> içinde okudun
           {reading.fastestMs !== null && <> (en hızlısı {secs(reading.fastestMs)})</>}.
           {change !== null &&
-            (change > 150 ? (
+            (change > SPEED_STEP_MS ? (
               <> Önceki derslerden {secs(change)} daha hızlı. 🚀</>
-            ) : change < -150 ? (
+            ) : change < -SPEED_STEP_MS ? (
               <> Önceki derslerde {secs(previousMs)} idi: bugün acele etmedin, bu da iyi.</>
             ) : (
               <> Önceki derslerle aynı hızda.</>

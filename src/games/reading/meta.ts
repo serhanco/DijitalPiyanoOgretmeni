@@ -64,3 +64,6 @@ export interface ReadMeta {
   /** The piece a bar comes from (score id). */
   piece?: string
 }
+
+/** A change in reading time worth a word: at least this much, so the two times shown (to a tenth) differ. */
+export const SPEED_STEP_MS = 150

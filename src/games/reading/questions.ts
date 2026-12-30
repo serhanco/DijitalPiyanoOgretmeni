@@ -394,8 +394,8 @@ export function shapeQuestion(v: Voicing): ChoiceQuestion {
     answer: 0,
     explain:
       right === 2
-        ? 'Notalardan biri ötekilerden farklı yerde: akorda bir boşluk var, yani çevrimde.'
-        : `Kök durumdaki üç sesli akor bir kardan adamdır: notaları ${right === 0 ? 'hepsi çizgide' : 'hepsi aralıkta'}.`,
+        ? 'Notalardan biri ötekilerden farklı yerde: akorda bir boşluk var, yani akor çevrimde.'
+        : `Kök durumdaki üç sesli akor bir kardan adamdır: notalarının hepsi ${right === 0 ? 'çizgide' : 'aralıkta'}.`,
     read: { ...meta(v, 'shape'), noCard: true },
     solvedSound: voicingSound(v),
   }

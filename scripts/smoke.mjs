@@ -1393,6 +1393,163 @@ async function keysUnit() {
  * mistake, the next lessons and level opening, the switch to the falling notes, an étude in
  * two hands, and one on the metronome (test mode opens it).
  */
+/**
+ * Play an Akor Okuma lesson (in the Atölye or a bridge on the map): its cards, then every question, answered
+ * from `window.__dpoTheory`. After a right answer the chord sounds and its name shows for a moment, so this
+ * waits for the next question. Returns the kinds of question seen: 'key', 'pictures', 'score' or 'choice'.
+ */
+async function playReading(title, shotName, { shots = [], wrongAt = -1, quizShots = [] } = {}) {
+  await page.evaluate(() => delete window.__dpoTheory)
+  await openLesson(title)
+  await page.waitForSelector('.theory-card, .theory-quiz')
+  for (let i = 0; i < 20 && (await page.$('.theory-card')); i++) {
+    await page.waitForTimeout(350)
+    if (shots.includes(i)) await page.screenshot({ path: `${out}/${shotName}-card${i + 1}.png` })
+    await page.click('.theory-next')
+  }
+  const kinds = new Set()
+  for (let i = 0; i < 40; i++) {
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.results') ||
+        (window.__dpoTheory?.phase === 'quiz' && !window.__dpoTheory.solved && document.querySelector('.theory-quiz')),
+    )
+    if (await page.$('.results')) break
+    const st = await page.evaluate(() => window.__dpoTheory)
+    const kind =
+      st.type === 'key'
+        ? 'key'
+        : (await page.$('.quiz-options.pictures'))
+          ? 'pictures'
+          : (await page.$('.theory-quiz .art-score'))
+            ? 'score'
+            : 'choice'
+    kinds.add(kind)
+    const pick = async (right) => {
+      if (st.type === 'choice') {
+        const opts = await page.$$eval('.quiz-option', (els) => els.map((e) => Number(e.dataset.option)))
+        await page.click(`.quiz-option[data-option="${right ? st.answer : opts.find((o) => o !== st.answer)}"]`)
+      } else {
+        const keys = await page.$$eval('.key', (els) => els.map((e) => Number(e.dataset.midi)))
+        await page.click(`.key[data-midi="${keys.find((m) => (m % 12 === st.answer) === right)}"]`)
+      }
+    }
+    if (st.question === wrongAt) {
+      await pick(false)
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: `${out}/${shotName}-wrong.png` })
+    }
+    if (quizShots.includes(st.question)) await page.screenshot({ path: `${out}/${shotName}-q${st.question + 1}.png` })
+    await pick(true)
+    await page.waitForFunction(
+      (q) => document.querySelector('.results') || window.__dpoTheory?.question !== q,
+      st.question,
+      { timeout: 6000 },
+    )
+  }
+  await page.waitForSelector('.results', { timeout: 5000 })
+  await page.waitForTimeout(800)
+  return kinds
+}
+
+/**
+ * Akor Okuma Atölyesi: its map card and locks, a first lesson with a wrong answer and its report, the marks
+ * back in the Atölye, picture answers, then (test mode) the grand staff, the whole of level 3 for the Akor
+ * Gözü badge, a broken chord split between the hands, Bach's bars, and a bridge lesson of the chords unit.
+ */
+async function readingWorkshop() {
+  const back = async () => {
+    await dismissOverlay()
+    await page.getByText('Atölye’ye dön').click()
+    await page.waitForSelector('.workshop')
+    await page.waitForTimeout(300)
+  }
+  const isOpen = (id) => page.locator(`[data-reading="${id}"]`).isEnabled()
+  const expectKinds = (title, kinds, wanted) => {
+    for (const k of wanted) if (!kinds.has(k)) errors.push(`${title}: no ${k} question (saw ${[...kinds]})`)
+  }
+  await settleMap()
+  await page.locator('[data-node="workshop"] button').click()
+  await page.waitForSelector('.workshop')
+  await page.screenshot({ path: `${out}/reading-workshop.png`, fullPage: true })
+  if (await isOpen('read-1-2')) throw new Error('Atölye: the second lesson should wait for the first')
+  if (await isOpen('read-2-1')) throw new Error('Atölye: level 2 should be locked')
+
+  // The first lesson: cards, a wrong answer, a key question at the end.
+  const first = await playReading('Akor Nedir?', 'reading-first', { shots: [0, 1, 2], wrongAt: 1, quizShots: [0, 7] })
+  expectKinds('Akor Nedir?', first, ['choice', 'key'])
+  await dismissOverlay()
+  await page.screenshot({ path: `${out}/results-reading.png`, fullPage: true })
+  const report = (await page.textContent('.reading-card')) ?? ''
+  if (!/ortalama/.test(report)) errors.push(`Reading report has no reading time: ${report.slice(0, 200)}`)
+  if (!/yerine/.test(report)) errors.push(`Reading report does not list the wrong answer: ${report.slice(0, 200)}`)
+  if (!(await page.$('.reading-card [data-reading-ms]'))) errors.push('Reading report: no data-reading-ms')
+  await back()
+  if (!(await page.$('[data-reading="read-1-1"].back'))) throw new Error('Atölye: the lesson played is not marked')
+  if (!(await isOpen('read-1-2'))) throw new Error('Atölye: a star should open the next lesson')
+  if (!(await isOpen('read-2-1'))) throw new Error('Atölye: a star in level 1 should open level 2')
+  if (await isOpen('read-2-2')) throw new Error('Atölye: the second lesson of level 2 should wait')
+  if (!(await page.getAttribute('[data-speed]', 'data-speed'))) errors.push('Atölye: no reading speed after a lesson')
+
+  // Picture answers: pick the drawing of the chord named.
+  const pictures = await playReading('Kökü Bul, Adını Söyle', 'reading-pictures', { quizShots: [5] })
+  expectKinds('Kökü Bul, Adını Söyle', pictures, ['choice', 'pictures', 'key'])
+  if (!/Önceki derslerde|Önceki derslerden|Önceki derslerle/.test((await page.textContent('.reading-card')) ?? ''))
+    errors.push('Reading report: no comparison with the previous reading time')
+  await back()
+
+  // The rest in test mode (every lesson open).
+  await page.getByLabel('Haritaya dön').click()
+  await page.waitForSelector('.home')
+  await page.evaluate(() =>
+    localStorage.setItem('dpo-settings', JSON.stringify({ state: { testMode: true }, version: 0 })),
+  )
+  await page.reload()
+  await settleMap()
+  await page.locator('[data-node="workshop"] button').click()
+  await page.waitForSelector('.workshop')
+  const grand = await playReading('Büyük Porte: Kökü Sol El Verir', 'reading-grand', { quizShots: [0] })
+  expectKinds('Büyük Porte', grand, ['choice'])
+  await back()
+
+  // Level 3, every lesson: the last one earns Akor Gözü.
+  for (const [title, shot] of [
+    ['Aynı Akorun Üç Hali', 'reading-inversions'],
+    ['Kökü Bul: Boşluğun Üstündeki Nota', 'reading-gap'],
+    ['Akor Sembolleri', 'reading-symbols'],
+    ['Fa Anahtarında ve İki Elde Çevrimler', 'reading-chopin'],
+    ['Eserden: Burgmüller’in Sol Eli', 'reading-burgmuller'],
+  ]) {
+    const kinds = await playReading(title, shot, { quizShots: [1] })
+    if (title.startsWith('Eserden')) expectKinds(title, kinds, ['score'])
+    if (/Akor Gözü/.test((await page.textContent('.results')) ?? ''))
+      errors.push(`Akor Gözü came before the exam (${title})`)
+    await back()
+  }
+  await playReading('Seviye 3 Sınavı', 'reading-exam-3', { wrongAt: 2 })
+  if (!/Akor Gözü/.test((await page.textContent('.results')) ?? '')) errors.push('No Akor Gözü badge after level 3')
+  await back()
+
+  // Broken chords: Für Elise's arpeggio between the hands, and Bach's prelude.
+  const split = await playReading('İki Ele Bölünen Arpej', 'reading-split', { quizShots: [0, 4] })
+  expectKinds('İki Ele Bölünen Arpej', split, ['score'])
+  await back()
+  const bach = await playReading('Eserden: Bach’ın Prelüdü', 'reading-bach', { shots: [0], quizShots: [0, 3] })
+  expectKinds('Eserden: Bach’ın Prelüdü', bach, ['score'])
+  await back()
+  await page.screenshot({ path: `${out}/reading-workshop-after.png`, fullPage: true })
+
+  // A bridge lesson in the chords unit: back to the map, and a link to the Atölye in its report.
+  await page.getByLabel('Haritaya dön').click()
+  await page.waitForSelector('.home')
+  await playReading('Arpeji Topla', 'reading-bridge', { quizShots: [0] })
+  await dismissOverlay()
+  await page.screenshot({ path: `${out}/results-reading-bridge.png`, fullPage: true })
+  if (!(await page.getByText('Derslere dön').count())) errors.push('Bridge lesson: no way back to the map')
+  await page.locator('.workshop-btn').click()
+  await page.waitForSelector('.workshop')
+}
+
 async function etudesUnit() {
   const back = async () => {
     await dismissOverlay()
@@ -2050,6 +2207,15 @@ if (process.env.SMOKE_ONLY === 'etudes') {
   await etudesUnit()
   await finish()
   console.log(`Smoke test (etudes) passed. Screenshots in ${out}/`)
+  process.exit(0)
+}
+// SMOKE_ONLY=reading plays Başlangıç (it opens the Akor Okuma Atölyesi), then the Atölye.
+if (process.env.SMOKE_ONLY === 'reading') {
+  await page.waitForTimeout(800)
+  await basicsUnit()
+  await readingWorkshop()
+  await finish()
+  console.log(`Smoke test (reading) passed. Screenshots in ${out}/`)
   process.exit(0)
 }
 // SMOKE_ONLY=keys plays the second key unit (Sol Majör ve Mi Minör) in test mode.

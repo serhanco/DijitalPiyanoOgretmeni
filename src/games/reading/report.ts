@@ -10,7 +10,7 @@ import { solfegeName } from '../../music/notes'
 import { type CardResult, readKey, readLabel } from '../../progress/srs'
 import { avg, type CategoryStat, type SessionSummary } from '../noteHunter/summary'
 import { type QuestionRecord, summarizeQuiz, type TheorySpec } from '../theory/quiz'
-import type { Ask, Texture, Trap } from './meta'
+import { type Ask, SPEED_STEP_MS, type Texture, type Trap } from './meta'
 import { READ_STAFF_NAMES } from './voicing'
 
 export interface ReadingSummary {
@@ -155,7 +155,7 @@ export function summarizeReading(
   })
 
   const weak = [...perCategory].filter((c) => c.shown >= 2).sort((a, b) => a.accuracy - b.accuracy)[0]
-  const faster = avgMs !== null && previousMs !== null && avgMs < previousMs * 0.95
+  const faster = avgMs !== null && previousMs !== null && previousMs - avgMs > SPEED_STEP_MS
   const speed = faster ? ` Okuman da hızlandı: ${secs(avgMs!)} (önceki ${secs(previousMs!)}).` : ''
   const message =
     base.accuracy === 1
